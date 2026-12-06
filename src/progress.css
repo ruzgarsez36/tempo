@@ -1,0 +1,22 @@
+.set-row{display:grid;grid-template-columns:auto 1fr 1fr 52px;gap:8px;align-items:end;margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:12px}
+.set-row.done{border-color:var(--lime)}
+.set-row b{align-self:center;font-size:.875rem}
+.set-row label{margin:0;font-size:.75rem;min-width:0}
+.set-row input{width:100%;min-width:0;margin:2px 0 0;font-size:16px;box-sizing:border-box}
+.set-row .set-button{height:46px;width:52px;min-width:0;padding:0;justify-content:center}
+.workout-name{font-size:1.4rem;margin:16px 0 4px}
+.last-time{color:var(--lime)}
+.workout-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.workout-nav .button{flex:1 1 130px;justify-content:center}
+.progress-layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.progress-chart{width:100%;height:auto;margin-top:8px}
+.progress-chart polyline{fill:none;stroke:var(--lime);stroke-width:3}
+.progress-chart circle{fill:var(--lime)}
+.chart-range{display:flex;justify-content:space-between;gap:8px;font-size:.75rem;color:var(--muted)}
+.record-line{display:flex;align-items:center;gap:8px}
+.session-list{list-style:none;padding:0}
+.session-list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.session-list small{display:block;color:var(--muted)}
+.water-alarm-card{margin-bottom:16px}
+.water-alarm-card li{margin:6px 0}
+.character-layout{margin-top:12px}
