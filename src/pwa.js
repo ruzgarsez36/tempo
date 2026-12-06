@@ -123,3 +123,23 @@ export function applyPwaUpdate() {
   registration.waiting.postMessage({ type: 'TEMPO_SKIP_WAITING' });
   return true;
 }
+
+/** Looks for a newer build. Resolves 'updating' (and reloads) when one is applied, 'current' when none, 'error' when offline. */
+export async function checkForUpdate({apply=true}={}) {
+  if (!registration) return 'error';
+  try {
+    if (!registration.waiting) {
+      await registration.update();
+      const worker = registration.installing || registration.waiting;
+      if (worker && worker.state !== 'installed' && worker.state !== 'activated') {
+        await new Promise(resolve => {
+          const done = () => { worker.removeEventListener('statechange', done); resolve(); };
+          worker.addEventListener('statechange', done);
+          setTimeout(resolve, 20000);
+        });
+      }
+    }
+    if (registration.waiting) return apply && applyPwaUpdate() ? 'updating' : 'ready';
+    return 'current';
+  } catch { return 'error'; }
+}

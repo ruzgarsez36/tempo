@@ -33,6 +33,6 @@ function evolutionPanel(style,level){
 }
 
 export function renderMore(){
-  const tiles=[['reminders','droplet','Su alarmı kur','Telefonun takvimine tek dokunuşla su hatırlatması ekle'],['character','user-round','Karakterim','Seviyen, görünümün, yeteneklerin'],['progress','trending-up','Gelişim','Kaldırdığın ağırlıklar ve rekorlar'],['library','book-open','Hareket rehberi','Hareketlerin videolu anlatımı'],['calendar','calendar-days','Takvim','Antrenman günlerini planla'],['profile','settings-2','Profil ve yedek','Adın, hedefin, yedek alma']];
-  return `<div class="more-list">${tiles.map(([id,ic,t,d])=>`<button class="more-tile" data-go="${id}">${icon(ic)}<span><strong>${t}</strong><small>${d}</small></span>${icon('chevron-right')}</button>`).join('')}</div>`;
+  const tiles=[['reminders','droplet','Su alarmı kur','Telefonun takvimine tek dokunuşla su hatırlatması ekle'],['character','user-round','Karakterim','Seviyen, görünümün, yeteneklerin'],['progress','trending-up','Gelişim','Kaldırdığın ağırlıklar ve rekorlar'],['library','book-open','Hareket rehberi','Hareketlerin videolu anlatımı'],['calendar','calendar-days','Takvim','Antrenman günlerini planla'],['profile','settings-2','Profil ve yedek','Adın, hedefin, yedek alma'],['update','refresh-cw','Uygulamayı güncelle','Yeni sürüm var mı kontrol et; verilerin silinmez']];
+  return `<div class="more-list">${tiles.map(([id,ic,t,d])=>`<button class="more-tile" ${id==='update'?'data-update-check':`data-go="${id}"`}>${icon(ic)}<span><strong>${t}</strong><small>${d}</small></span>${icon('chevron-right')}</button>`).join('')}</div>`;
 }
