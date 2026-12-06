@@ -27,7 +27,7 @@ export function statusWindow(state){
 <div class="sw-bar"><label>SU · BUGÜN<b>${num(water)} / ${num(goal)} ml</b></label>${seg(water/goal*100,'hp')}</div>
 <div class="sw-bar"><label>HAFTALIK KAPI · KAT ${String(b.floor).padStart(2,'0')}<b>${b.defeated?'TEMİZLENDİ':`${b.count} / ${b.target}`}</b></label>${seg(b.defeated?100:b.count/b.target*100,'gate')}</div>
 <ul class="sw-stats">${stats(state,l).map(([n,ic,v])=>`<li>${icon(ic)}<span>${n}</span><b>${v}</b></li>`).join('')}</ul></div></div>
-<footer class="sw-actions"><button class="button primary" data-go="quests">${icon('scroll-text')}Görevler</button><button class="button secondary" data-go="programs">${icon('dumbbell')}Antrenman</button><button class="button secondary" data-go="progress">${icon('trending-up')}Gelişim</button></footer></section>`;
+</section>`;
 }
 export function levelUpOverlay(level,rank){
   return `<div class="levelup" role="dialog" aria-modal="true" aria-label="Seviye atladın"><div class="levelup-box"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><span class="lu-sys">[ SİSTEM ]</span><h2>SEVİYE ATLADIN</h2><div class="lu-num">${level}</div><p>${rank} rütbesi · Yeni yetenek puanları açıldı</p><button class="button primary full" data-levelup-close>Devam et</button></div></div>`;

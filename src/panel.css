@@ -59,3 +59,13 @@
 @media(min-width:1000px){.system-shortcuts{grid-template-columns:repeat(4,1fr)!important}}
 .system-shortcuts button{border-radius:4px;border:1px solid #23607a}
 .rating-line{font-size:12px;color:var(--hud);letter-spacing:.5px;margin:2px 0 6px}.rating-line b{color:#fff}
+/* Simple home + menu */
+.hunter-dashboard{display:flex!important;flex-direction:column;gap:16px;max-width:760px}
+.hunter-dashboard>.mission-brief{order:1}.hunter-dashboard>.hydration-panel,.hunter-dashboard .hydration-panel{order:2}.hunter-dashboard>.boss-card{order:3}.hunter-dashboard>.field-agenda{order:4}
+.status-window{max-width:760px}
+.more-list{display:grid;gap:10px;max-width:760px}
+.more-tile{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #23607a;border-left:3px solid var(--hud);background:linear-gradient(160deg,#0d2034,#0a1424);color:#fff;border-radius:4px;text-align:left}
+.more-tile:first-child{border-color:#5ee4ff;box-shadow:0 0 16px #5ee4ff33}
+.more-tile>svg:first-child,.more-tile>i:first-child{color:var(--hud)}.more-tile span{flex:1;display:grid;gap:2px}.more-tile strong{font-size:16px}.more-tile small{color:#9fb8cc;font-size:13px}
+.water-help ol{padding-left:20px;line-height:1.8}.water-help .button{margin:6px 0}
+@media(max-width:760px){.sw-body{grid-template-columns:120px 1fr;gap:8px 12px;padding:12px}.sw-figure{min-height:210px}.sw-figure>svg,.sw-figure>.playable-portrait,.sw-figure img{height:210px}.sw-info h2{font-size:20px;margin-bottom:6px}.sw-meta{grid-template-columns:1fr 1fr;gap:6px}.sw-meta div:nth-child(3){display:none}.sw-level{margin:0 0 6px}.sw-level strong{font-size:38px}.sw-stats{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}.sw-stage{font-size:8px;letter-spacing:1px}}
