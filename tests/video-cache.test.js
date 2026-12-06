@@ -13,9 +13,9 @@ const response=()=>new Response(bytes,{headers:{'content-type':'video/mp4'}});
 test('every video references a real exercise and verified local fast-start MP4 and poster',async()=>{
   const ids=new Set(exercises.map(e=>e.id));assert.ok(mediaManifest.length>=80);assert.equal(new Set(mediaManifest.map(m=>m.exerciseId)).size,mediaManifest.length);
   for(const m of mediaManifest){assert.ok(ids.has(m.exerciseId),m.exerciseId);assert.equal(m.license,'CC BY-SA 4.0');assert.ok(m.author&&m.source&&m.sourceRecord);
-    const data=await readFile(new URL('../public'+m.url,import.meta.url));assert.equal(data.length,m.bytes);assert.equal(createHash('sha256').update(data).digest('hex'),m.sha256);
+    const data=await readFile(new URL('../public/'+m.url,import.meta.url));assert.equal(data.length,m.bytes);assert.equal(createHash('sha256').update(data).digest('hex'),m.sha256);
     assert.equal(data.toString('ascii',4,8),'ftyp');assert.ok(data.indexOf('moov')<data.indexOf('mdat'),m.exerciseId+' must support immediate playback');
-    assert.ok((await readFile(new URL('../public'+m.poster,import.meta.url))).length>1000);
+    assert.ok((await readFile(new URL('../public/'+m.poster,import.meta.url))).length>1000);
   }
 });
 test('cached full video survives reopening without a network request',async()=>{

@@ -5,5 +5,6 @@ const filesystemRequire = createRequire(realpathSync(new URL('./node_modules/@ca
 export default defineConfig({
   resolve: { preserveSymlinks: true, alias: {'@capacitor/synapse': filesystemRequire.resolve('@capacitor/synapse')} },
   esbuild: false,
+  base: './',
   build: { minify: false, cssMinify: false },
 });

@@ -87,7 +87,7 @@ export async function setupPwa() {
   }
   publish({ supported: true });
   try {
-    registration = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+    registration = await navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' });
     if (registration.waiting) publish({ updateAvailable: true });
     watchInstalling(registration.installing);
     registration.addEventListener('updatefound', () => watchInstalling(registration.installing));

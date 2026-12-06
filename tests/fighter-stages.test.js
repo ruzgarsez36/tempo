@@ -19,7 +19,7 @@ function historyAt(level){
 test('appearances switch at exactly 25, 50 and 75 and remain Pro above 100',()=>{
   for(const [level,expected] of [[1,'noob'],[24,'noob'],[25,'beginner'],[49,'beginner'],[50,'expert'],[74,'expert'],[75,'pro'],[100,'pro'],[101,'pro'],[600,'pro']]){
     assert.equal(stageForLevel(levelInfo(xpForLevel(level)).level).id,expected);
-    for(const fighter of FIGHTERS)assert.equal(fighterImage(fighter.id,level),`/art/fighters/${fighter.id}-${expected}.png`);
+    for(const fighter of FIGHTERS)assert.equal(fighterImage(fighter.id,level),`art/fighters/${fighter.id}-${expected}.png`);
   }
   assert.equal(new Set(FIGHTERS.flatMap(f=>FIGHTER_STAGES.map(s=>fighterImage(f.id,s.level)))).size,12);
 });

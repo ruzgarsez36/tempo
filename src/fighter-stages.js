@@ -12,4 +12,4 @@ export const FIGHTERS=Object.freeze([
 ]);
 export function stageForLevel(level=1){const l=Number.isFinite(Number(level))?Math.max(1,Math.floor(Number(level))):1;return FIGHTER_STAGES.find(s=>l<=s.last)||FIGHTER_STAGES[3];}
 export function fighterFor(style){return FIGHTERS.find(f=>f.id===style)||FIGHTERS[0];}
-export const fighterImage=(style,level)=>`/art/fighters/${fighterFor(style).id}-${stageForLevel(level).id}.png`;
+export const fighterImage=(style,level)=>`art/fighters/${fighterFor(style).id}-${stageForLevel(level).id}.png`;
