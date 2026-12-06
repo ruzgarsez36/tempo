@@ -1,0 +1,13 @@
+.nutrition{display:grid;gap:18px;max-width:760px}.nut-card{position:relative}
+.nut-form{display:grid;gap:12px}.nut-more summary{cursor:pointer;color:var(--hud);font-size:13px;margin:4px 0 10px}
+.nut-result{margin-top:16px;display:grid;gap:12px}.nut-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nut-stats div{padding:10px 6px;border:1px solid #1f4256;background:#0a1626;text-align:center;display:grid;gap:2px}.nut-stats small{font-size:9px;letter-spacing:1.5px;color:#7fb8cb}.nut-stats b{font-size:20px;color:#fff}.nut-stats em{font-style:normal;font-size:11px;color:#9fb8cc}
+.nut-target{padding:14px;border:1px solid #23607a;background:linear-gradient(160deg,#0d2034,#0a1424);border-left:3px solid var(--hud)}.nut-target span{font-size:12px;color:#9fb8cc}.nut-target strong{display:block;font-size:38px;color:var(--hud);text-shadow:0 0 14px #5ee4ff66}.nut-target strong small{font-size:14px;color:#9fb8cc}.nut-target p{margin:4px 0 0;font-size:13px;color:#c4d6e6}
+.nut-total{font-size:24px;color:var(--hud)}.nut-total small{font-size:12px;color:#9fb8cc}
+.food-form{display:grid;gap:10px;margin:14px 0}.food-row{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:end}
+.food-preview{display:grid;padding:10px 12px;border:1px solid #1f4256;background:#0a1626}.food-preview b{font-size:20px;color:var(--hud)}.food-preview small{color:#9fb8cc}
+.food-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #1d3a4d}.food-item>div{flex:1;min-width:0}.food-item strong{display:block}.food-item small{color:#8fa9bd}.food-item b{color:var(--hud);white-space:nowrap}
+.plan-tabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 12px;padding-bottom:4px}.plan-tabs button{flex:0 0 auto;padding:8px 12px;border:1px solid #1f4256;background:#0a1626;color:#9fb8cc;border-radius:4px;font-size:12px}.plan-tabs .selected{border-color:var(--hud);color:var(--hud);background:#0f2a3d}
+.plan-meal{padding:12px 0;border-top:1px solid #1d3a4d}.plan-head{display:flex;align-items:center;gap:10px}.plan-head strong{flex:1}.plan-head span{color:var(--hud);font-size:13px}.plan-meal ul{margin:8px 0 0;padding-left:18px;color:#c4d6e6;font-size:14px;line-height:1.7}.plan-meal small{color:#8fa9bd}
+.shop-group{font-size:11px;letter-spacing:3px;color:var(--hud);margin:16px 0 4px}.shop-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #1d3a4d;font-size:14px}.shop-item span{flex:1}.shop-item b{font-size:12px;color:#9fb8cc;font-weight:600;text-align:right}.shop-item.done span,.shop-item.done b{text-decoration:line-through;opacity:.5}
+@media(max-width:520px){.nut-stats{grid-template-columns:repeat(2,1fr)}}

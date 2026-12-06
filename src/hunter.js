@@ -2,7 +2,20 @@
 import {stageForLevel} from './fighter-stages.js';
 export const RECORD_XP=25, DAILY_RECORDS=3;
 export const HUNTER_STYLES=['sentinel','oracle','vanguard'];
-export const REWARDS={checkin:20,guide:30,main:120,side:45};
+export const REWARDS={checkin:20,guide:30,main:120,side:45,drill:30,hydrate:25};
+// Optional hook: main.js supplies a program-difficulty rater so workout XP follows the program.
+let rater=null;export const setProgramRater=fn=>{rater=fn;};
+export const DRILLS=[
+  {id:'pushup',name:'Şınav görevi',unit:'şınav',base:10,icon:'dumbbell'},
+  {id:'squat',name:'Squat görevi',unit:'squat',base:20,icon:'footprints'},
+  {id:'plank',name:'Plank görevi',unit:'saniye plank',base:20,icon:'timer'},
+  {id:'lunge',name:'Lunge görevi',unit:'lunge (her bacak)',base:10,icon:'move-down'},
+  {id:'crunch',name:'Karın görevi',unit:'mekik',base:15,icon:'activity'},
+  {id:'burpee',name:'Burpee görevi',unit:'burpee',base:5,icon:'zap'},
+];
+export const drillTarget=(drill,level)=>Math.round(drill.base*(1+Math.min(level,90)/30));
+export const drillXp=level=>Math.round(30*(1+level/25));
+export const hydrateXp=level=>Math.round(25*(1+level/40));
 export const SIDE_QUESTS=[
   {id:'kit',name:'Sefer hazırlığı',text:'Bir sonraki antrenmanın için kıyafetini ve ekipmanını hazırla.',action:'Hazırladım',icon:'backpack'},
   {id:'reflection',name:'Avcının günlüğü',text:'Bugün iyi giden bir şeyi veya bir sonraki adımını yaz.',action:'Günlüğü yaz',icon:'notebook-pen'},
@@ -15,10 +28,13 @@ export const localDay=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+
 const serial=d=>Date.UTC(...[Number(d.slice(0,4)),Number(d.slice(5,7))-1,Number(d.slice(8,10))])/86400000;
 const fromSerial=n=>new Date(n*86400000).toISOString().slice(0,10);
 export const weekKey=d=>fromSerial(serial(d)-(new Date(serial(d)*86400000).getUTCDay()+6)%7);
-export const xpForLevel=l=>{const n=l-1;return 350*n+40*n*(n+1)+25*n*(n+1)*(2*n+1)/6;};
+// Pace: a steady trainee reaches level 25 in ~2 months, 50 in ~7 and 75 (Pro) in ~14 months.
+export const xpForLevel=l=>Math.round(100000*(Math.max(0,l-1)/74)**1.7);
 export function levelInfo(xp=0){let lo=1,hi=2;while(xpForLevel(hi)<=xp)hi*=2;while(lo+1<hi){const m=Math.floor((lo+hi)/2);if(xpForLevel(m)<=xp)lo=m;else hi=m;}const start=xpForLevel(lo),needed=xpForLevel(lo+1)-start;return {level:lo,xp,progress:xp-start,needed,percent:Math.min(100,(xp-start)/needed*100),rank:stageForLevel(lo).code};}
 export const emptyHunter=()=>({version:2,startedAt:'',latestDay:'',style:'sentinel',title:'rookie',points:{power:0,focus:0,resolve:0},days:{},bosses:{},records:[]});
-export const totalXp=h=>Object.values(h.days).reduce((n,d)=>n+d.claims.reduce((a,k)=>a+REWARDS[k],0),0)+Object.keys(h.bosses).length*180+(h.records?.length||0)*RECORD_XP;
+export const claimXp=(d,k)=>Number.isInteger(d.xp?.[k])?d.xp[k]:REWARDS[k];
+export const dayXp=d=>d.claims.reduce((a,k)=>a+claimXp(d,k),0);
+export const totalXp=h=>Object.values(h.days).reduce((n,d)=>n+dayXp(d),0)+Object.keys(h.bosses).length*180+(h.records?.length||0)*RECORD_XP;
 /** Her rekor bir kez ödüllenir; günde en fazla 3. Her biri antrenmandan gelen +1 güçtür. */
 export function awardRecords(h,today,exerciseIds){
   if(!exerciseIds.length||!ensureDay(h,today))return null;
@@ -46,19 +62,28 @@ export function sideQuest(h,today){
   if(dayIndex%3===1)return null;
   return {...SIDE_QUESTS[(dayIndex+Math.floor(serial(today)/7))%SIDE_QUESTS.length],unlocked:!!h.days[today]?.claims.length};
 }
-function workoutDone(state,today){return state.programs.some(p=>p.exercises.length&&p.exercises.every(e=>Array.from({length:e.sets},(_,i)=>state.completed[`${today}:${p.id}:${e.id}:${i}`]===true).every(Boolean)));}
+function workoutDoneFor(state,today,p){return p.exercises.length&&p.exercises.every(e=>Array.from({length:e.sets},(_,i)=>state.completed[`${today}:${p.id}:${e.id}:${i}`]===true).every(Boolean));}
+function workoutDone(state,today){return state.programs.some(p=>workoutDoneFor(state,today,p));}
 export function questsFor(state,today){const h=state.hunter,d=h.days[today]||{facts:[],claims:[]},side=sideQuest(h,today),blocked=today<h.latestDay;
   const base=[
     {id:'checkin',name:'Sisteme bağlan',text:'Bugünkü durumunu kontrol et ve gününe bir niyet belirle.',xp:20,ready:d.facts.includes('checkin'),action:'Günü başlat',icon:'scan-line'},
     {id:'guide',name:'Tekniğini keskinleştir',text:'Kütüphaneden bir hareketin form rehberini incele, ardından okuduğunu işaretle.',xp:30,ready:d.facts.includes('guide'),action:'Rehbere git',icon:'book-open'},
     {id:'main',name:d.facts.includes('rest')?'Toparlanma protokolü':'Günün ana görevi',text:d.facts.includes('rest')?'Bugün dinlenmeye öncelik verdin. Bu da planının bir parçası.':'Planındaki bir antrenmanı tamamla veya bugün dinlenmeyi seç. Günlük tek ana görev ödülü.',xp:120,ready:d.facts.includes('rest')||workoutDone(state,today),action:'Antrenmanlara git',icon:d.facts.includes('rest')?'moon':'dumbbell'},
   ];
+  const lvl=levelInfo(totalXp(h)).level,drill=DRILLS[(serial(today)+3)%DRILLS.length],goal=Number(state.profile?.waterGoal)||2000,water=state.water?.[today]||0;
+  const main=base[2],rated=rater?state.programs.filter(p=>p.exercises.length).map(p=>({p,r:rater(p)})).filter(x=>x.r.xp):[];
+  if(rater){
+    if(d.facts.includes('rest'))main.xp=60;
+    else{const doneP=rated.filter(x=>workoutDoneFor(state,today,x.p));main.xp=doneP.length?Math.max(...doneP.map(x=>x.r.xp)):(rated[0]?.r.xp||120);if(!doneP.length&&rated.length)main.text='Programın zorluğuna göre '+Math.min(...rated.map(x=>x.r.xp))+'–'+Math.max(...rated.map(x=>x.r.xp))+' XP. Bir antrenmanı bitir veya dinlenmeyi seç (60 XP).';}
+  }
+  base.push({id:'drill',name:drill.name,text:`Bugün ${drillTarget(drill,lvl)} ${drill.unit} yap. Hedef seviyenle birlikte büyür.`,xp:drillXp(lvl),ready:d.facts.includes('drill'),action:'Yaptım',icon:drill.icon,drill:{...drill,target:drillTarget(drill,lvl)}});
+  base.push({id:'hydrate',name:'Su hedefi',text:`Bugünkü su hedefine ulaş (${goal} ml). Su ekranından ekle; hedef dolunca ödül otomatik açılır.`,xp:hydrateXp(lvl),ready:water>=goal,action:'Suya git',icon:'droplet',progress:Math.min(100,water/goal*100)});
   if(side)base.push({id:'side',name:side.name,text:side.text,xp:45,ready:d.facts.includes('side'),action:side.action,icon:side.icon,locked:!side.unlocked,side});
   return base.map(q=>({...q,claimed:d.claims.includes(q.id),blocked}));
 }
 export function recordFact(h,today,fact,note=''){
   if(!ensureDay(h,today))throw Error('Cihaz tarihi geriye alınmış. Tarihi kontrol et; kazanılmış XP korunuyor.');
-  if(!['checkin','guide','rest','side'].includes(fact))throw Error('Görev tanınmadı.');
+  if(!['checkin','guide','rest','side','drill'].includes(fact))throw Error('Görev tanınmadı.');
   const d=h.days[today];if(fact==='side'){
     const q=sideQuest(h,today);if(!q?.unlocked)throw Error('Yan görev henüz açılmadı.');
     if(q.id==='reflection'&&note.trim().length<10)throw Error('Günlüğüne en az 10 karakter yaz.');
@@ -70,7 +95,7 @@ export function claimQuest(state,today,id){
   const h=state.hunter;if(!ensureDay(h,today))throw Error('Cihaz tarihini kontrol et.');
   const q=questsFor(state,today).find(q=>q.id===id);
   if(!q||q.locked||q.claimed||!q.ready)throw Error('Bu görev için ödül alınamıyor.');
-  const before=levelInfo(totalXp(h));h.days[today].claims.push(id);
+  const before=levelInfo(totalXp(h));h.days[today].claims.push(id);(h.days[today].xp||={})[id]=q.xp;
   let earned=q.xp;const boss=bossInfo(h,today);
   if(!boss.defeated&&boss.count>=boss.target){h.bosses[boss.week]=true;earned+=180;}
   const after=levelInfo(totalXp(h));
@@ -88,8 +113,9 @@ export function validateHunter(value){
   if(Object.keys(value.days).length>40000||Object.keys(value.bosses).length>6000)fail();
   const h={...emptyHunter(),startedAt:value.startedAt,latestDay:value.latestDay,style:value.style,title:value.title};
   for(const [day,d] of Object.entries(value.days)){
-    if(!date(day)||day<h.startedAt||day>h.latestDay||!obj(d)||!Array.isArray(d.facts)||!Array.isArray(d.claims)||new Set(d.facts).size!==d.facts.length||new Set(d.claims).size!==d.claims.length||!d.facts.every(x=>['checkin','guide','rest','side'].includes(x))||!d.claims.every(x=>Object.hasOwn(REWARDS,x))||typeof d.note!=='string'||d.note.length>400)fail();
-    h.days[day]={facts:[...d.facts],claims:[...d.claims],note:d.note};
+    if(!date(day)||day<h.startedAt||day>h.latestDay||!obj(d)||!Array.isArray(d.facts)||!Array.isArray(d.claims)||new Set(d.facts).size!==d.facts.length||new Set(d.claims).size!==d.claims.length||!d.facts.every(x=>['checkin','guide','rest','side','drill'].includes(x))||!d.claims.every(x=>Object.hasOwn(REWARDS,x))||typeof d.note!=='string'||d.note.length>400)fail();
+    if(d.xp!==undefined&&(!obj(d.xp)||!Object.entries(d.xp).every(([k,v])=>d.claims.includes(k)&&Number.isInteger(v)&&v>=0&&v<=3000)))fail();
+    h.days[day]={facts:[...d.facts],claims:[...d.claims],note:d.note,...(d.xp?{xp:{...d.xp}}:{})};
   }
   if(!h.startedAt&&Object.keys(h.days).length)fail();
   for(const [week,v] of Object.entries(value.bosses)){if(!date(week)||weekKey(week)!==week||week<weekKey(h.startedAt||'2000-01-03')||week>h.latestDay||v!==true)fail();h.bosses[week]=true;const b=bossInfo(h,week);if(b.count<b.target)fail();}

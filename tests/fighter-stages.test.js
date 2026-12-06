@@ -8,7 +8,7 @@ import {bindHunter} from '../src/hunter-actions.js';
 
 // Build historical reward ledgers, without introducing a mutable XP counter.
 function historyAt(level){
-  const h=emptyHunter(),count=Math.ceil(xpForLevel(level)/170);
+  const h=emptyHunter(),count=Math.max(7,Math.ceil(xpForLevel(level)/170));
   for(let n=0;n<count;n++){
     const date=new Date(Date.UTC(2000,0,1)+n*86400000).toISOString().slice(0,10);
     h.days[date]={facts:['checkin','guide','rest'],claims:['checkin','guide','main'],note:n?'':'İlk antrenman günüm.'};

@@ -10,7 +10,7 @@ test('legacy fitness backup gains a fresh character without changing fitness his
   const restored=validateState(s);assert.deepEqual(restored.hunter,emptyHunter());assert.deepEqual(restored.water,s.water);assert.deepEqual(restored.completed,s.completed);
 });
 test('levels get harder and have no level 100 cutoff',()=>{
-  assert.equal(xpForLevel(2),455);assert.equal(levelInfo(454).level,1);assert.equal(levelInfo(455).level,2);
+  assert.equal(xpForLevel(2),66);assert.equal(levelInfo(65).level,1);assert.equal(levelInfo(66).level,2);assert.ok(xpForLevel(25)>12000&&xpForLevel(25)<18000);assert.ok(xpForLevel(75)>=95000&&xpForLevel(75)<=105000);
   let previous=0;for(let l=1;l<=300;l++){const required=xpForLevel(l+1)-xpForLevel(l);assert.ok(required>previous);previous=required;assert.equal(levelInfo(xpForLevel(l)).level,l);assert.equal(levelInfo(xpForLevel(l+1)-1).level,l);}
   assert.equal(levelInfo(xpForLevel(600)).level,600);
 });
@@ -50,7 +50,7 @@ test('first Sunday gets a reachable boss and calendar weeks cross year and DST b
 });
 test('level up grants only three allocatable points per earned level',()=>{
   const s=start();assert.throws(()=>spendPoint(s.hunter,'power'));
-  for(let i=1;i<=4;i++)earn(s,`2026-12-0${i}`,'rest');assert.equal(levelInfo(totalXp(s.hunter)).level,2);
+  earn(s,'2026-12-01','rest');assert.equal(levelInfo(totalXp(s.hunter)).level,2);
   spendPoint(s.hunter,'power');spendPoint(s.hunter,'focus');spendPoint(s.hunter,'resolve');assert.throws(()=>spendPoint(s.hunter,'power'));assert.throws(()=>spendPoint(s.hunter,'toString'));assert.deepEqual(validateHunter(s.hunter),s.hunter);
 });
 test('character backup roundtrip preserves quests, rewards, appearance and notes without aliases',()=>{

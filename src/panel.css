@@ -58,3 +58,4 @@
 .system-shortcuts{grid-template-columns:repeat(2,1fr)!important}
 @media(min-width:1000px){.system-shortcuts{grid-template-columns:repeat(4,1fr)!important}}
 .system-shortcuts button{border-radius:4px;border:1px solid #23607a}
+.rating-line{font-size:12px;color:var(--hud);letter-spacing:.5px;margin:2px 0 6px}.rating-line b{color:#fff}

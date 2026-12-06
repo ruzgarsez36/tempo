@@ -2,7 +2,8 @@ import {emptyHunter,validateHunter} from './hunter.js';
 export const STORAGE_KEY = 'tempo.v1';
 export const dateKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 export const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-export const emptyState = () => ({version:1,profile:{name:'',height:'',age:'',weight:'',intensity:'Orta',experience:'Başlangıç',goal:'Düzen kazanmak',waterGoal:2000,equipment:'gym',daysPerWeek:3,sessionMinutes:45},programs:[],events:[],reminders:[],water:{},completed:{},logs:{},hunter:emptyHunter()});
+import {emptyNutrition,validateNutrition} from './nutrition.js';
+export const emptyState = () => ({version:1,profile:{name:'',height:'',age:'',weight:'',intensity:'Orta',experience:'Başlangıç',goal:'Düzen kazanmak',waterGoal:2000,equipment:'gym',daysPerWeek:3,sessionMinutes:45},programs:[],events:[],reminders:[],water:{},completed:{},logs:{},hunter:emptyHunter(),nutrition:emptyNutrition()});
 export function validateState(value, exerciseIds) {
   const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&
     (Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null);
@@ -103,6 +104,7 @@ export function validateState(value, exerciseIds) {
     completed:Object.fromEntries(Object.entries(value.completed)),
     logs:Object.fromEntries(Object.entries(logs).map(([k,v])=>[k,{kg:v.kg,reps:v.reps}])),
     hunter:validateHunter(value.hunter),
+    nutrition:validateNutrition(value.nutrition),
   };
 }
 export function readState(){try{const raw=localStorage.getItem(STORAGE_KEY);return raw?validateState(JSON.parse(raw)):emptyState();}catch(error){return {...emptyState(),loadError:'Kayıt okunamadı. Mevcut cihaz kaydı korunuyor; yedek dosyanı içe aktararak geri yükleyebilirsin.'};}}
