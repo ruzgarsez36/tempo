@@ -22,7 +22,7 @@ const candidates = {
   cardioB:['elliptical','outdoor-walk','march-in-place'],
 };
 const index = new Map(exercises.map(e=>[e.id,e]));
-export function recommendPlan(profile){
+export function recommendPlan(profile,variant=0){
   if(!profile || ![profile.age,profile.height,profile.weight].every(v=>Number(v)>0)) throw new Error('Önce yaş, boy ve kilonu kaydet.');
   const age=Number(profile.age),height=Number(profile.height),weight=Number(profile.weight);
   if(age<18||age>100||height<100||height>250||weight<30||weight>350) throw new Error('Profil ölçülerini kontrol et.');
@@ -33,7 +33,8 @@ export function recommendPlan(profile){
   const strength=profile.goal==='Güçlenmek',hypertrophy=profile.goal==='Kas geliştirmek';
   const allowed=equipment==='gym'?null:new Set(equipment==='home'?['Dambıl','Bant','Vücut ağırlığı']:['Vücut ağırlığı']);
   function choose(slot,used){
-    const item=candidates[slot].map(id=>index.get(id)).find(e=>e&&!used.has(e.id)&&levels[e.level]<=levels[profile.experience]&&(!allowed||allowed.has(e.equipment)));
+    const eligible=candidates[slot].map(id=>index.get(id)).filter(e=>e&&!used.has(e.id)&&levels[e.level]<=levels[profile.experience]&&(!allowed||allowed.has(e.equipment)));
+    const item=eligible[(Number(variant)||0)%Math.max(1,eligible.length)];
     if(!item)return null;used.add(item.id);return item;
   }
   const baseSets=gentle?1:novice||minutes===30?2:hypertrophy&&profile.intensity==='Yoğun'&&minutes===60?4:3;

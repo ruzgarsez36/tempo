@@ -38,3 +38,9 @@ test('weekly plan joins existing programs and appears on the correct calendar da
   const valid=validateState(state,new Set(byId.keys()));assert.equal(valid.programs.length,3);
   assert.equal(agendaFor(valid,'2026-11-30')[0].programId,'new-0');assert.equal(agendaFor(valid,'2026-12-03')[0].programId,'new-1');assert.equal(agendaFor(valid,'2026-11-23').length,0);
 });
+test('another suggestion differs from the first and stays valid',()=>{
+  const profile={age:30,height:178,weight:80,daysPerWeek:3,sessionMinutes:45,equipment:'gym',experience:'Başlangıç',goal:'Düzen kazanmak',intensity:'Orta'};
+  const a=recommendPlan(profile,0),b=recommendPlan(profile,1);
+  assert.notDeepEqual(a.workouts.map(w=>w.exercises.map(e=>e.id)),b.workouts.map(w=>w.exercises.map(e=>e.id)));
+  for(const w of b.workouts)assert.equal(new Set(w.exercises.map(e=>e.id)).size,w.exercises.length);
+});
