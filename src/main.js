@@ -7,8 +7,10 @@ import './sport-theme.css';
 import './media.css';
 import './hunter-theme.css';
 import './progress.css';
-import {ensureDay} from './hunter.js';
+import './panel.css';
+import {ensureDay,levelInfo,totalXp} from './hunter.js';
 import {renderShell,renderHunterHome,renderQuests,renderCharacter} from './hunter-ui.js';
+import {levelUpOverlay} from './status-ui.js';
 import {bindHunter,guideRewardMarkup,bindGuideReward} from './hunter-actions.js';
 import {mediaManifest,mediaFor,mediaMarkup,bindPlayers,cleanupPlayers,downloadsMarkup,videoStore,refreshDownloadUI} from './exercise-media.js';
 let mediaFilter='all', libraryLimit=24, progressExercise='';
@@ -40,11 +42,22 @@ function go(next){view=next;closeModal();render();window.scrollTo(0,0);}
 function hunterContext(){return {getState:()=>state,go,openModal,closeModal,toast,save:hunterSave};}
 function hunterSave(fn,message){const before=structuredClone(state);try{const result=fn(state);if(!persist())return false;render();if(message)toast(message);return result??true;}catch(e){state=before;toast(e.message);return false;}}
 function prepareHunterDay(){if(state.loadError||state.hunter.latestDay===dateKey()||dateKey()<state.hunter.latestDay)return;ensureDay(state.hunter,dateKey());persist();}
+function checkLevelUp(){
+  try{
+    const l=levelInfo(totalXp(state.hunter)),key='tempo.lastLevel',prev=Number(localStorage.getItem(key));
+    localStorage.setItem(key,String(l.level));
+    if(prev>0&&l.level>prev&&!document.querySelector('.levelup')){
+      document.body.insertAdjacentHTML('beforeend',levelUpOverlay(l.level,l.rank));refreshIcons();
+      try{navigator.vibrate?.([80,40,160]);}catch(e){}
+      document.querySelector('[data-levelup-close]').onclick=()=>document.querySelector('.levelup')?.remove();
+    }
+  }catch(e){}
+}
 function render(){
   prepareHunterDay();
   const pages={today:()=>renderHunterHome(state),quests:()=>renderQuests(state),character:()=>renderCharacter(state),calendar:calendarView,programs:programsView,library:libraryView,reminders:remindersView,profile:profileView,progress:()=>progressView(state,id=>exById(id)?.name||id,progressExercise)};
   $('#app').innerHTML=renderShell(state,view,pages[view](),getPwaStatus());
-  refreshIcons();bindView();bindHunter(hunterContext());
+  refreshIcons();bindView();bindHunter(hunterContext());checkLevelUp();
   $$('[data-update]').forEach(b=>b.onclick=()=>applyPwaUpdate());$$('[data-install-help]').forEach(b=>b.onclick=installHelp);
 }
 function agendaItem(e,date){const p=state.programs.find(p=>p.id===e.programId),c=p?completion(state,date,p):null;return `<div class="agenda-item"><div class="event-time">${esc(e.time)}</div><span class="soft-icon ${c?.percent===100?'green':'lavender'}">${icon(c?.percent===100?'check':'dumbbell')}</span><div class="event-info"><strong>${esc(e.title)}</strong><small>${p?`${p.exercises.length} hareket · ${c.done}/${c.total} set`:e.recurring?'Haftalık tekrar':'Takvim etkinliği'}</small></div>${p?`<button class="icon-button" data-workout="${esc(p.id)}" data-date="${date}" aria-label="${esc(e.title)} aç">${icon('play')}</button>`:''}${!e.recurring?`<button class="icon-button subtle" data-delete-event="${esc(e.id)}" aria-label="Etkinliği sil">${icon('trash-2')}</button>`:''}</div>`;}
