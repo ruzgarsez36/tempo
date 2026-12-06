@@ -1,5 +1,6 @@
 import {mediaManifest} from './media-manifest.js';
 import {exercises} from './exercises.js';
+import {animManifest} from './anim-manifest.js';
 import {createVideoCache} from './video-cache.js';
 export {mediaManifest};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,6 +14,8 @@ export function cleanupPlayers(){
 }
 export function mediaMarkup(id){
   const m=mediaFor(id);
+  if(!m&&animManifest[id]){const a=animManifest[id],name=exercises.find(e=>e.id===id)?.name||id;
+    return `<div class="exercise-anim"><img src="${a.file}" alt="${esc(name)} hareketinin başlangıç ve bitiş pozisyonu" width="420" loading="lazy"><p class="video-message">Hareket animasyonu · başlangıç ↔ bitiş · çevrimdışı çalışır</p></div>`;}
   if(!m){const name=exercises.find(e=>e.id===id)?.name||id,q=encodeURIComponent(`${name} nasıl yapılır`);
     return `<div class="media-unavailable"><strong>Bu hareketin videosu</strong><p>İnternet varken videolu anlatımı YouTube’da izle. Türkçe form rehberi aşağıda; çevrimdışı okuyabilirsin.</p><a class="button primary full" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">▶ Videoyu YouTube’da izle</a></div>`;}
   return `<section class="exercise-media" data-media-id="${esc(id)}"><div class="video-stage"><video class="exercise-video" controls playsinline preload="none" poster="${m.poster}" aria-label="${esc(m.title)} hareket gösterimi"></video><button class="button primary video-load" type="button">${videoStore.snapshot().ready.has(id)?'Videoyu oynat':'İndir ve oynat'} · ${mb(m.bytes)}</button></div><p class="video-message" role="status">Gerçek çekim · ${Math.round(m.duration)} sn · ${videoStore.snapshot().ready.has(id)?'Cihazında kayıtlı':'Bir kez indir, internetsiz izle'}</p><div class="video-controls"><label>Oynatma hızı<select data-video-speed><option value="0.5">0,5× · Yavaş</option><option value="0.75">0,75×</option><option value="1" selected>1× · Normal</option></select></label><label class="check-line"><input data-video-loop type="checkbox">Tekrarla</label></div><details class="video-credit"><summary>Video kaynağı ve kullanım izni</summary><p>${esc(m.author)} · wger · <a href="${m.licenseUrl}" target="_blank" rel="noopener">CC BY-SA 4.0</a></p><p>Çözünürlük ve dosya boyutu azaltıldı; ses kaldırıldı. Video ve önizleme aynı lisansla paylaşılır.</p><a href="${m.source}" target="_blank" rel="noopener">Özgün video</a> · <a href="media-credits.html" target="_blank" rel="noopener">Tüm atıflar ve lisans</a><p>Bu gösterim kaydı, formunun kişisel değerlendirmesi değildir. Hareketi aşağıdaki adımlarla birlikte incele.</p></details></section>`;

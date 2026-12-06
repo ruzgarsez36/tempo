@@ -39,3 +39,8 @@ test('evicted video is detected and can be downloaded again',async()=>{
   const storage=fakeStorage(),store=createVideoCache({manifest,storage,fetcher:async()=>response()});await store.download();storage.items.delete(manifest[0].url);await store.refresh();assert.equal(store.snapshot().ready.size,1);await store.download();assert.equal(store.snapshot().ready.size,2);
 });
 test('wrong length fails integrity verification',async()=>{await assert.rejects(verifyVideo(new ArrayBuffer(3),manifest[0]),/eksik veya bozuk/);});
+test('every animation points to a real file and a real exercise',async()=>{
+  const {animManifest}=await import('../src/anim-manifest.js');const {exercises}=await import('../src/exercises.js');
+  const ids=new Set(exercises.map(e=>e.id));
+  for(const [id,a] of Object.entries(animManifest)){assert.ok(ids.has(id),id);assert.ok((await readFile(new URL('../public/'+a.file,import.meta.url))).length>2000,id);}
+});
