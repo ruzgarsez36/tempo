@@ -41,6 +41,8 @@ export function validateState(value, exerciseIds) {
        !Array.isArray(p.exercises)||p.exercises.length<1||p.exercises.length>100) {
       throw new Error('Program bilgileri geçersiz.');
     }
+    if(!(p.weeks===undefined||Array.isArray(p.weeks)&&p.weeks.length<=8&&p.weeks.every(w=>Array.isArray(w)&&w.length>=1&&w.length<=100&&w.every(e=>record(e)&&id(e.id)&&Number.isInteger(e.sets)&&e.sets>=1&&e.sets<=10&&text(e.reps,20)&&Number.isInteger(e.rest)&&e.rest>=0&&e.rest<=600)))||
+       !(p.week===undefined||Number.isInteger(p.week)&&p.week>=0&&p.week<8)||!(p.label===undefined||text(p.label,80))) throw new Error('Program bilgileri geçersiz.');
     ids.add(p.id);
     const movementIds=new Set();
     for(const e of p.exercises){
@@ -95,6 +97,8 @@ export function validateState(value, exerciseIds) {
       equipment:profile.equipment??'gym',daysPerWeek:Number(profile.daysPerWeek??3),sessionMinutes:Number(profile.sessionMinutes??45)},
     programs:value.programs.map(p=>({id:p.id,name:p.name,days:[...p.days],time:p.time,notify:p.notify??true,
       ...(p.startDate===undefined?{}:{startDate:p.startDate}),
+      ...(p.weeks===undefined?{}:{weeks:p.weeks.map(w=>w.map(e=>({id:e.id,sets:e.sets,reps:e.reps,rest:e.rest})))}),
+      ...(p.week===undefined?{}:{week:p.week}),...(p.label===undefined?{}:{label:p.label}),
       exercises:p.exercises.map(e=>({id:e.id,sets:e.sets,reps:e.reps,rest:e.rest}))})),
     events:value.events.map(e=>({id:e.id,title:e.title,date:e.date,time:e.time,programId:e.programId??'',notify:e.notify??true})),
     reminders:value.reminders.map(r=>({id:r.id,title:r.title,type:r.type,enabled:r.enabled,mode:r.mode,time:r.time,
