@@ -44,3 +44,12 @@ test('another suggestion differs from the first and stays valid',()=>{
   assert.notDeepEqual(a.workouts.map(w=>w.exercises.map(e=>e.id)),b.workouts.map(w=>w.exercises.map(e=>e.id)));
   for(const w of b.workouts)assert.equal(new Set(w.exercises.map(e=>e.id)).size,w.exercises.length);
 });
+test('4-day plans give four different workouts (no repeats)',()=>{
+  for(const experience of ['Başlangıç','Orta','İleri'])for(const goal of ['Düzen kazanmak','Kas geliştirmek','Kilo kontrolü'])for(const equipment of ['gym','home','bodyweight']){
+    const p=recommendPlan({age:30,height:178,weight:80,daysPerWeek:4,sessionMinutes:45,equipment,experience,goal,intensity:'Orta'});
+    assert.equal(p.workouts.length,4);
+    const sigs=p.workouts.map(w=>w.exercises.map(e=>e.id).join(','));
+    assert.equal(new Set(sigs).size,4,`${experience}/${goal}/${equipment}`);
+    for(const w of p.workouts)assert.equal(new Set(w.exercises.map(e=>e.id)).size,w.exercises.length);
+  }
+});

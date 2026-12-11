@@ -32,9 +32,9 @@ export function recommendPlan(profile,variant=0){
   const conditioning=['Kondisyon artırmak','Kilo kontrolü'].includes(profile.goal);
   const strength=profile.goal==='Güçlenmek',hypertrophy=profile.goal==='Kas geliştirmek';
   const allowed=equipment==='gym'?null:new Set(equipment==='home'?['Dambıl','Bant','Vücut ağırlığı']:['Vücut ağırlığı']);
-  function choose(slot,used){
+  function choose(slot,used,off=0){
     const eligible=candidates[slot].map(id=>index.get(id)).filter(e=>e&&!used.has(e.id)&&levels[e.level]<=levels[profile.experience]&&(!allowed||allowed.has(e.equipment)));
-    const item=eligible[(Number(variant)||0)%Math.max(1,eligible.length)];
+    const item=eligible[((Number(variant)||0)+off)%Math.max(1,eligible.length)];
     if(!item)return null;used.add(item.id);return item;
   }
   const baseSets=gentle?1:novice||minutes===30?2:hypertrophy&&profile.intensity==='Yoğun'&&minutes===60?4:3;
@@ -44,20 +44,24 @@ export function recommendPlan(profile,variant=0){
   const fullB=['squatB','pushB','pullB','hingeB','coreB','shoulder','calf'];
   const upper=['push','pull','shoulder','pullB','arms','core'];
   const lower=['squat','hinge','squatB','hingeB','calf','coreB'];
-  const split=count>=4&&!novice&&!conditioning;
+  const split=count>=4&&!conditioning;
   const strengthSlots=count===5?[0,2,4]:count===4?[0,2]:[0,1,2];
+  const seen={};let strengthN=0;
   const workouts=schedules[count].map((day,i)=>{
     const cardioDay=split?i===4:count>=4?!strengthSlots.includes(i):conditioning&&count===3&&i===1;
-    let slots=cardioDay?['cardio','core','coreB']:split?(i%2===0?upper:lower):(i%2===0?fullA:fullB);
+    const kind=cardioDay?'cardio':split?(strengthN%2===0?'upper':'lower'):(strengthN%2===0?'A':'B');
+    if(!cardioDay)strengthN++;
+    const off=seen[kind]=(seen[kind]??-1)+1;
+    let slots=cardioDay?[off%2?'cardioB':'cardio','core','coreB']:split?(kind==='upper'?upper:lower):(kind==='A'?fullA:fullB);
     if(!cardioDay) slots=slots.slice(0,minutes===30?5:minutes===45?6:7);
     const used=new Set();
-    const items=slots.map(slot=>choose(slot,used)).filter(Boolean).map(e=>{
+    const items=slots.map(slot=>choose(slot,used,off)).filter(Boolean).map(e=>{
       const core=e.group==='Karın',timed=e.id.includes('plank');
       return {id:e.id,sets:e.group==='Kardiyo'?1:core?2:baseSets,reps:e.group==='Kardiyo'?`${gentle?10:novice?15:minutes===30?15:25} dk`:timed?'15–25 sn':core?'8–10 / taraf':baseReps,rest:e.group==='Kardiyo'?0:core?45:baseRest};
     });
-    if(conditioning&&!cardioDay&&minutes>=45){const e=choose('cardio',used);items.push({id:e.id,sets:1,reps:gentle?'5 dk':'10 dk',rest:0});}
+    if(conditioning&&!cardioDay&&minutes>=45){const e=choose('cardio',used,off);items.push({id:e.id,sets:1,reps:gentle?'5 dk':'10 dk',rest:0});}
     const seconds=items.reduce((s,e)=>{const n=Number(e.reps.match(/\d+/)?.[0]||10);return s+(e.reps.includes('dk')?n*60:e.sets*(e.reps.includes('sn')?n:(e.reps.includes('taraf')?2:1)*n*3)+(e.sets-1)*e.rest)+40;},480);
-    return {name:cardioDay?'Kardiyo + merkez':split?(i%2===0?'Üst vücut':'Alt vücut'):`Tam vücut ${i%2===0?'A':'B'}`,days:[day],time:'18:00',notify:true,exercises:items,estimatedMinutes:Math.ceil(seconds/300)*5};
+    return {name:(cardioDay?'Kardiyo + merkez':split?(kind==='upper'?'Üst vücut':'Alt vücut'):`Tam vücut ${kind}`)+(off>0?` ${off+1}`:''),days:[day],time:'18:00',notify:true,exercises:items,estimatedMinutes:Math.ceil(seconds/300)*5};
   });
   const notes=[
     `${profile.goal} hedefi için ${split?'üst/alt vücut dağılımı':conditioning?'kuvvet ve konuşma temposunda kardiyo':'tam vücut antrenmanları'} seçildi.`,
