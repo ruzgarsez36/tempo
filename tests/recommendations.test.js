@@ -6,8 +6,8 @@ import {emptyState,validateState,agendaFor} from '../src/store.js';
 const profile={...emptyState().profile,age:28,height:175,weight:75};
 const byId=new Map(exercises.map(e=>[e.id,e]));
 
-test('260 unique exercises have complete offline form guides',()=>{
-  assert.equal(exercises.length,260);assert.equal(byId.size,260);
+test('265 unique exercises have complete offline form guides',()=>{
+  assert.equal(exercises.length,265);assert.equal(byId.size,265);
   for(const e of exercises){assert.match(e.id,/^[a-z0-9-]+$/);assert.ok(e.name&&e.group&&e.equipment);assert.ok(['Başlangıç','Orta','İleri'].includes(e.level));assert.ok(e.steps.length>=3);assert.ok(e.steps.every(s=>s.length>=20));assert.ok(e.tips.length&&e.mistakes.length&&e.breathing);}
 });
 test('all preference combinations produce valid, equipment-aware weekly plans',()=>{
