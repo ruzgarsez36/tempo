@@ -1,5 +1,6 @@
 import {FOODS,foodById,ACTIVITY,bmi,bodyFat,bmr,targets,dayTotals,entryMacros,mealPlan,shoppingList} from './nutrition.js';
 import {dateKey} from './store.js';
+import {SHAKE,shakeEntries,shakeTotals,shakePortions} from './recipes.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=n=>`<i data-lucide="${n}"></i>`;
 const nf=(n,d=0)=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:d});
@@ -7,6 +8,15 @@ const qf=q=>nf(q,2);
 let planDay=0;
 const groups=()=>[...new Set(FOODS.map(f=>f.group))];
 function bar(pct,cls=''){return `<div class="seg-bar ${cls}"><span style="width:${Math.max(0,Math.min(100,pct))}%"></span></div>`;}
+function shakeCard(entries){
+  const t=shakeTotals(),done=shakePortions(entries);
+  return `<section class="card nut-card"><div class="section-top"><div><p class="eyebrow">TARİF</p><h2>${esc(SHAKE.name)}</h2></div><b class="nut-total">${nf(t.kcal)}<small> kcal · ${nf(t.p)} g protein</small></b></div>
+${SHAKE.items.map(i=>`<div class="food-item"><div><strong>${esc(i.text)}</strong><small>${esc(i.amount)}</small></div></div>`).join('')}
+<h3 class="shop-group">Yapılışı</h3><ol class="recipe-steps">${SHAKE.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+${done>=1?'<p class="recipe-done" role="status">Bugünkü shake tamam ✓</p>':`<label class="shop-item"><input type="checkbox" id="shake-banana"><span>Muz da ekledim</span><b>+105 kcal</b></label>
+<div class="recipe-actions">${done?'':`<button type="button" class="button primary" data-shake="1">${icon('plus')}Tamamını içtim</button>`}<button type="button" class="button secondary" data-shake="0.5">${done?'Kalan yarısını içtim':'Yarısını içtim'}</button></div>`}
+<p class="field-note">Günde 1 kez yeter. İlk günler yarısını iç, kalanını dolapta tut ve aynı gün bitir. Gainer ve fındık ezmesi değerleri tahminidir. Böbrek rahatsızlığın varsa veya düzenli ilaç kullanıyorsan önce doktoruna sor.</p></section>`;
+}
 export function nutritionView(state){
   const n=state.nutrition,today=dateKey(),entries=n.log[today]||[],tot=dayTotals(entries),t=targets(n),bf=bodyFat(n),b=bmi(n.weight,n.height);
   const goal=t?t.kcal:0,left=goal?Math.round(goal-tot.kcal):null;
@@ -32,6 +42,8 @@ ${goal?bar(tot.kcal/goal*100,tot.kcal>goal*1.05?'hp':'xp')+`<p class="field-note
 <button class="button primary full">${icon('plus')}Günlüğe ekle</button></form>
 <div class="food-list">${entries.length?entries.map((e,i)=>{const f=foodById(e.f),m=entryMacros(e);return `<div class="food-item"><div><strong>${esc(f.name)}</strong><small>${qf(e.q)} × ${esc(f.unit)}</small></div><b>${nf(m.kcal)} kcal</b><button class="icon-button subtle" data-food-del="${i}" aria-label="${esc(f.name)} sil">${icon('x')}</button></div>`;}).join(''):'<p class="muted">Henüz bir şey eklemedin. Yukarıdan seçip miktarını yaz; kalori otomatik toplanır.</p>'}</div></section>
 
+${shakeCard(entries)}
+
 ${t?`<section class="card nut-card"><div class="section-top"><div><p class="eyebrow">YEMEK LİSTESİ</p><h2>Haftalık menü</h2></div><span class="muted">${nf(t.kcal)} kcal/gün</span></div>
 <div class="plan-tabs">${dayNames.map((d,i)=>`<button type="button" data-plan-day="${i}" class="${planDay===i?'selected':''}">${d}</button>`).join('')}</div>
 ${plan[planDay].meals.map((m,mi)=>`<div class="plan-meal"><div class="plan-head"><strong>${m.name}</strong><span>${nf(m.kcal)} kcal</span><button class="text-button" data-plan-add="${planDay}:${mi}">${icon('plus')}Günlüğe ekle</button></div><ul>${m.items.map(it=>{const f=foodById(it.f);return `<li>${qf(it.q)} × ${esc(f.name)} <small>(${esc(f.unit)})</small></li>`;}).join('')}</ul></div>`).join('')}
@@ -54,6 +66,8 @@ export function bindNutrition(ctx){
   if(ff)ff.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(ff)),q=Number(d.qty);if(!foodById(d.food)||!(q>0&&q<=50)){ctx.toast('Miktarı kontrol et.');return;}
     (state().nutrition.log[dateKey()]||=[]).push({f:d.food,q});ctx.commit(`${foodById(d.food).name} eklendi · ${nf(foodById(d.food).kcal*q)} kcal`);};
   document.querySelectorAll('[data-food-del]').forEach(b=>b.onclick=()=>{const l=state().nutrition.log[dateKey()];l.splice(Number(b.dataset.foodDel),1);if(!l.length)delete state().nutrition.log[dateKey()];ctx.commit('Silindi.');});
+  document.querySelectorAll('[data-shake]').forEach(b=>b.onclick=()=>{const l=(state().nutrition.log[dateKey()]||=[]),portion=Number(b.dataset.shake);
+    if(shakePortions(l)+portion>1)return;const add=shakeEntries(portion,!!$('#shake-banana')?.checked);l.push(...add);const kcal=dayTotals(add).kcal;ctx.commit(`Shake günlüğe eklendi · ${nf(kcal)} kcal`);});
   document.querySelectorAll('[data-plan-day]').forEach(b=>b.onclick=()=>{planDay=Number(b.dataset.planDay);ctx.render();});
   document.querySelectorAll('[data-plan-add]').forEach(b=>b.onclick=()=>{const [d,m]=b.dataset.planAdd.split(':').map(Number),t=targets(state().nutrition),meal=mealPlan(t.kcal,7)[d].meals[m];
     const l=(state().nutrition.log[dateKey()]||=[]);for(const it of meal.items)l.push({f:it.f,q:it.q});ctx.commit(`${meal.name} günlüğe eklendi · ${meal.kcal} kcal`);});
