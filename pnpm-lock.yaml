@@ -29,13 +29,13 @@ importers:
       '@capacitor/share':
         specifier: ^8.0.3
         version: 8.0.3(@capacitor/core@8.6.3)
-      lucide:
-        specifier: ^0.468.0
-        version: 0.468.0
     devDependencies:
       '@capacitor/cli':
         specifier: ^8.0.0
         version: 8.6.3
+      lucide:
+        specifier: ^0.468.0
+        version: 0.468.0
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@26.6.11)

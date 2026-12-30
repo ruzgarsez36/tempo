@@ -2,6 +2,9 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { buildNotifications, isTempoNotification, NOTIFICATION_CHANNEL, TEST_NOTIFICATION_ID } from './schedule.js';
 
+/** Last known state for the settings screen. */
+export const notifications = { status: { native: false, permission: 'unknown', exact: 'unknown' }, scheduled: 0, error: '' };
+
 const unsupported = () => ({ native: false, permission: 'unsupported', exact: 'unsupported' });
 let synchronization = Promise.resolve();
 

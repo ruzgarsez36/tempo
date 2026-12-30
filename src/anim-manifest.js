@@ -1,4 +1,4 @@
-// Public-domain (Unlicense) start/end position loops from yuhonas/free-exercise-db, resized to 420 px.
+// Start/end photo loops taken from yuhonas/free-exercise-db (420 px). The dataset text is Unlicense, but its README warns that image rights are unclear: replace before a store release.
 export const animManifest = {
  "ab-wheel": {
   "file": "media/anim/ab-wheel.webp",

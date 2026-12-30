@@ -1,15 +1,15 @@
 {
   "id": "./",
-  "name": "Tempo · Uyanış",
+  "name": "Tempo",
   "short_name": "Tempo",
-  "description": "Çevrimdışı antrenman, karakter gelişimi, günlük görevler ve hareket rehberi.",
+  "description": "Antrenman programı, beslenme günlüğü ve su takibi. İnternetsiz çalışır.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080d19",
-  "theme_color": "#080d19",
+  "background_color": "#070c16",
+  "theme_color": "#070c16",
   "orientation": "portrait-primary",
   "icons": [
     {

@@ -1,9 +1,12 @@
 import {emptyHunter,validateHunter} from './hunter.js';
+import {dateKey} from './dates.js';
+import {agendaFor,completion} from './training.js';
+import {upgradePlan} from './comeback.js';
+export {dateKey,agendaFor,completion};
 export const STORAGE_KEY = 'tempo.v1';
-export const dateKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 export const uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 import {emptyNutrition,validateNutrition} from './nutrition.js';
-export const emptyState = () => ({version:1,profile:{name:'',height:'',age:'',weight:'',intensity:'Orta',experience:'Başlangıç',goal:'Düzen kazanmak',waterGoal:2000,equipment:'gym',daysPerWeek:3,sessionMinutes:45},programs:[],events:[],reminders:[],water:{},completed:{},logs:{},hunter:emptyHunter(),nutrition:emptyNutrition()});
+export const emptyState = () => ({version:1,profile:{name:'',height:'',age:'',weight:'',intensity:'Orta',experience:'Başlangıç',goal:'Düzen kazanmak',waterGoal:2000,equipment:'gym',daysPerWeek:3,sessionMinutes:45},programs:[],events:[],reminders:[],water:{},completed:{},logs:{},sessions:{},weights:{},hunter:emptyHunter(),nutrition:emptyNutrition()});
 export function validateState(value, exerciseIds) {
   const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&
     (Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null);
@@ -30,6 +33,7 @@ export function validateState(value, exerciseIds) {
       !(profile.equipment===undefined||['gym','home','bodyweight'].includes(profile.equipment))||
       !(profile.daysPerWeek===undefined||number(profile.daysPerWeek,2,5,true))||
       !(profile.sessionMinutes===undefined||[30,45,60].includes(Number(profile.sessionMinutes)))||
+      !(profile.trainingDays===undefined||days(profile.trainingDays)&&profile.trainingDays.length>=2&&profile.trainingDays.length<=5)||
       !optionalNumber(profile.age,18,100,true)||!optionalNumber(profile.height,100,250)||
       !optionalNumber(profile.weight,30,350)||!number(profile.waterGoal,250,10000)) {
     throw new Error('Profil bilgileri geçersiz.');
@@ -42,7 +46,8 @@ export function validateState(value, exerciseIds) {
       throw new Error('Program bilgileri geçersiz.');
     }
     if(!(p.weeks===undefined||Array.isArray(p.weeks)&&p.weeks.length<=8&&p.weeks.every(w=>Array.isArray(w)&&w.length>=1&&w.length<=100&&w.every(e=>record(e)&&id(e.id)&&Number.isInteger(e.sets)&&e.sets>=1&&e.sets<=10&&text(e.reps,20)&&Number.isInteger(e.rest)&&e.rest>=0&&e.rest<=600)))||
-       !(p.week===undefined||Number.isInteger(p.week)&&p.week>=0&&p.week<8)||!(p.label===undefined||text(p.label,80))||!(p.plan===undefined||text(p.plan,20))) throw new Error('Program bilgileri geçersiz.');
+       !(p.week===undefined||Number.isInteger(p.week)&&p.week>=0&&p.week<8)||!(p.label===undefined||text(p.label,80))||!(p.plan===undefined||text(p.plan,20))||
+       ![p.hold,p.cycle,p.rev].every(n=>n===undefined||Number.isInteger(n)&&n>=0&&n<=500)) throw new Error('Program bilgileri geçersiz.');
     ids.add(p.id);
     const movementIds=new Set();
     for(const e of p.exercises){
@@ -88,17 +93,27 @@ export function validateState(value, exerciseIds) {
     if(parts.length!==4||!date(parts[0])||!id(parts[1])||!id(parts[2])||!/^[0-9]$/.test(parts[3])||!record(v)||
        !Number.isFinite(v.kg)||v.kg<0||v.kg>1000||!Number.isFinite(v.reps)||v.reps<0||v.reps>10000) throw new Error('Kilo kaydı geçersiz.');
   }
+  const sessions=value.sessions??{},weights=value.weights??{};
+  if(!record(sessions)||Object.keys(sessions).length>30000||!record(weights)||Object.keys(weights).length>10000)throw new Error('Antrenman geçmişi geçersiz.');
+  for(const [k,v] of Object.entries(sessions)){
+    const [day,program,...rest]=k.split(':');
+    if(rest.length||!date(day)||!id(program)||!record(v)||![v.start,v.end].every(n=>Number.isInteger(n)&&n>=0&&n<=8.64e15)||
+       ![v.done,v.total].every(n=>Number.isInteger(n)&&n>=0&&n<=1000)||v.done>v.total)throw new Error('Antrenman geçmişi geçersiz.');
+  }
+  for(const [k,v] of Object.entries(weights))if(!date(k)||typeof v!=='number'||!(v>=30&&v<=350))throw new Error('Kilo ölçümü geçersiz.');
   // Rebuild the versioned shape instead of preserving unknown imported fields
   // such as loadError, __proto__, or future executable-looking UI attributes.
   return {
     version:1,
     profile:{name:profile.name,height:profile.height??'',age:profile.age??'',weight:profile.weight??'',
       intensity:profile.intensity,experience:profile.experience,goal:profile.goal,waterGoal:Number(profile.waterGoal),
-      equipment:profile.equipment??'gym',daysPerWeek:Number(profile.daysPerWeek??3),sessionMinutes:Number(profile.sessionMinutes??45)},
+      equipment:profile.equipment??'gym',daysPerWeek:Number(profile.daysPerWeek??3),sessionMinutes:Number(profile.sessionMinutes??45),
+      ...(profile.trainingDays===undefined?{}:{trainingDays:[...profile.trainingDays]})},
     programs:value.programs.map(p=>({id:p.id,name:p.name,days:[...p.days],time:p.time,notify:p.notify??true,
       ...(p.startDate===undefined?{}:{startDate:p.startDate}),
       ...(p.weeks===undefined?{}:{weeks:p.weeks.map(w=>w.map(e=>({id:e.id,sets:e.sets,reps:e.reps,rest:e.rest})))}),
       ...(p.week===undefined?{}:{week:p.week}),...(p.label===undefined?{}:{label:p.label}),...(p.plan===undefined?{}:{plan:p.plan}),
+      ...Object.fromEntries(['hold','cycle','rev'].filter(k=>p[k]!==undefined).map(k=>[k,p[k]])),
       exercises:p.exercises.map(e=>({id:e.id,sets:e.sets,reps:e.reps,rest:e.rest}))})),
     events:value.events.map(e=>({id:e.id,title:e.title,date:e.date,time:e.time,programId:e.programId??'',notify:e.notify??true})),
     reminders:value.reminders.map(r=>({id:r.id,title:r.title,type:r.type,enabled:r.enabled,mode:r.mode,time:r.time,
@@ -107,23 +122,45 @@ export function validateState(value, exerciseIds) {
     water:Object.fromEntries(Object.entries(value.water)),
     completed:Object.fromEntries(Object.entries(value.completed)),
     logs:Object.fromEntries(Object.entries(logs).map(([k,v])=>[k,{kg:v.kg,reps:v.reps}])),
+    sessions:Object.fromEntries(Object.entries(sessions).map(([k,v])=>[k,{start:v.start,end:v.end,done:v.done,total:v.total}])),
+    weights:Object.fromEntries(Object.entries(weights)),
     hunter:validateHunter(value.hunter),
     nutrition:validateNutrition(value.nutrition),
   };
 }
-export function readState(){try{const raw=localStorage.getItem(STORAGE_KEY);return raw?validateState(JSON.parse(raw)):emptyState();}catch(error){return {...emptyState(),loadError:'Kayıt okunamadı. Mevcut cihaz kaydı korunuyor; yedek dosyanı içe aktararak geri yükleyebilirsin.'};}}
+export function readState(){try{const raw=localStorage.getItem(STORAGE_KEY);return raw?validateState(JSON.parse(raw)):emptyState();}catch(error){return {...emptyState(),loadError:'Telefondaki kayıt bozuk görünüyor, silinmeden korunuyor. Yedek dosyan varsa onu yükle.'};}}
 export function writeState(state){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
-export function agendaFor(state,date){
-  const weekday=new Date(`${date}T12:00:00`).getDay();
-  const recurring=state.programs.filter(p=>p.days.includes(weekday)&&(!p.startDate||date>=p.startDate)).map(p=>({id:`program-${p.id}`,title:p.name,time:p.time,date,programId:p.id,recurring:true}));
-  return [...recurring,...state.events.filter(e=>e.date===date)].sort((a,b)=>a.time.localeCompare(b.time));
+const inRange=(v,min,max)=>String(v??'').trim()!==''&&Number(v)>=min&&Number(v)<=max;
+/** Age, height and weight live in two places for historic reasons; this keeps them equal. */
+export function saveBody(state,values){
+  for(const [k,min,max] of [['age',18,100],['height',100,250],['weight',30,350]]){
+    if(!(k in values)||!inRange(values[k],min,max))continue;
+    state.profile[k]=String(values[k]);state.nutrition[k]=String(values[k]);
+  }
+}
+export function saveWeight(state,day,kg){
+  state.weights[day]=Math.round(kg*10)/10;
+  const latest=Object.keys(state.weights).sort().at(-1);
+  saveBody(state,{weight:state.weights[latest]});
+}
+/** Brings a saved state up to date once per start: linked body data, plan recipe, frozen results of past workouts. */
+export function upgradeState(state,today){
+  let changed=upgradePlan(state,today);
+  for(const k of ['age','height','weight']){
+    const mine=state.nutrition[k]!==''?state.nutrition[k]:state.profile[k];
+    if(mine!==''&&(state.nutrition[k]!==state.profile[k]||typeof state.profile[k]!=='string')){const before=JSON.stringify([state.profile[k],state.nutrition[k]]);saveBody(state,{[k]:mine});changed||=before!==JSON.stringify([state.profile[k],state.nutrition[k]]);}
+  }
+  if(!Object.keys(state.weights).length&&inRange(state.profile.weight,30,350)){state.weights[today]=Number(state.profile.weight);changed=true;}
+  const past=new Set(Object.keys(state.completed).filter(k=>state.completed[k]&&k.slice(0,10)<today).map(k=>k.split(':').slice(0,2).join(':')));
+  for(const key of past){
+    if(state.sessions[key]?.end)continue;
+    const [day,programId]=key.split(':'),program=state.programs.find(p=>p.id===programId);if(!program)continue;
+    const {done,total}=completion(state,day,program);if(!done)continue;
+    state.sessions[key]={start:state.sessions[key]?.start||0,end:new Date(`${day}T20:00:00`).getTime(),done,total};changed=true;
+  }
+  return changed;
 }
 export function reminderList(state){
   const base={enabled:true,type:'workout',startHour:8,endHour:22,date:'',days:[]};
   return [...state.reminders,...state.programs.filter(p=>p.days.length&&p.notify!==false).map(p=>({...base,id:`program-${p.id}`,title:p.name,mode:'weekly',days:p.days,time:p.time})),...state.events.filter(e=>e.notify!==false).map(e=>({...base,id:`event-${e.id}`,title:e.title,mode:'once',date:e.date,time:e.time}))];
-}
-export function completion(state,date,program){
-  const total=program.exercises.reduce((n,e)=>n+e.sets,0);
-  const done=program.exercises.reduce((n,e)=>n+Array.from({length:e.sets},(_,i)=>state.completed[`${date}:${program.id}:${e.id}:${i}`]?1:0).reduce((a,b)=>a+b,0),0);
-  return {done,total,percent:total?Math.round(done/total*100):0};
 }
