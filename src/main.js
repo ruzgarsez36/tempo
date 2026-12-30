@@ -14,7 +14,7 @@ import {notifications,syncNotifications} from './notifications.js';
 import {videoStore} from './exercise-media.js';
 import {setupPwa,getPwaStatus,applyPwaUpdate,checkForUpdate} from './pwa.js';
 import {homeView} from './views/home.js';
-import {trainingView,TRAINING_TABS,exById,refreshLibrary} from './views/training.js';
+import {trainingView,TRAINING_TABS,exById,refreshLibrary,resetDayPick} from './views/training.js';
 import {foodView,FOOD_TABS,resetDay} from './views/food.js';
 import {heroView} from './views/hero.js';
 import {settingsView} from './views/settings.js';
@@ -44,7 +44,7 @@ app.render=()=>{
   document.body.dataset.view=app.view;remember();
 };
 // A second tap on the current section returns to its first page and to the top.
-actions.nav=id=>{const same=id===app.view;go(id,same&&VIEWS[id].tabs?VIEWS[id].tabs[0][0]:undefined);};
+actions.nav=id=>{const same=id===app.view;resetDayPick();go(id,same&&VIEWS[id].tabs?VIEWS[id].tabs[0][0]:undefined);};
 actions.tab=id=>go(app.view,id);
 
 app.levelUp=(from,to)=>{
@@ -68,7 +68,7 @@ app.afterSave=async()=>{
 /* ---- start, new day ---- */
 let day='';
 app.boot=()=>{
-  day=dateKey();resetDay();
+  day=dateKey();resetDay();resetDayPick();
   if(app.state.loadError){app.render();return;}
   const before=JSON.stringify(app.state),level=levelInfo(totalXp(app.state.hunter)).level;
   upgradeState(app.state,day);syncWeeks(app.state,day);

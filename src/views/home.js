@@ -44,13 +44,13 @@ function workoutCard(state,today){
   const rested=state.hunter.days[today]?.facts.includes('rest');
   if(w.kind==='free')return `<section class="today"><div class="today-top"><h2>${rested?'Bugün dinleniyorsun':'Bugün ne yapıyorsun?'}</h2></div><p>Programlarında gün seçili değil, istediğini başlatabilirsin.</p>
       <div class="today-go">${button('Program seç','go',{arg:'training/program',tone:'go',ico:'dumbbell',wide:true})}${rested?'':iconButton('moon','rest-day','Bugün dinlenmek istiyorum')}</div></section>`;
-  return `<section class="today"><div class="today-top"><h2>İlk planını kur</h2></div><p>Sana göre haftalık bir plan önerelim ya da kendi programını oluştur.</p>
-      <div class="today-go">${button('Plan öner','suggest',{tone:'go',ico:'sparkles',wide:true})}${button('Kendim kurarım','program-new')}</div></section>`;
+  return `<section class="today"><div class="today-top"><h2>İlk programını kur</h2></div><p>Günlerini ve hedefini seç, haftalık programını Tempo dizsin. İstersen hareketleri kendin de seçebilirsin.</p>
+      <div class="today-go column">${button('Otomatik oluştur','auto',{tone:'go',ico:'sparkles'})}${button('Program oluştur','program-new',{ico:'plus'})}</div></section>`;
 }
 const note=(title,text,buttons)=>`<section class="note"><b>${title}</b><p>${text}</p><div>${buttons}</div></section>`;
 function notices(state,today){
   const plan=planInfo(state,today);
-  if(plan?.finished)return note(`${plan.total} haftalık planın süresi doldu.`,'Yeniden başlatınca 1. hafta hafif geçer, vücudun toparlanır. Ağırlıkların ve geçmişin kalır.',`${button('Planı yeniden başlat','plan-restart',{tone:'go'})}${button('Başka plan öner','suggest')}`);
+  if(plan?.finished)return note(`${plan.total} haftalık planın süresi doldu.`,'Yeniden başlatınca 1. hafta hafif geçer, vücudun toparlanır. Ağırlıkların ve geçmişin kalır.',`${button('Planı yeniden başlat','plan-restart',{tone:'go'})}${button('Otomatik oluştur','auto')}`);
   const missed=plan?missedPlanWeeks(state,today):0;
   if(missed&&!isHidden(weekNote(plan))){
     const stay=button('Böyle devam et','dismiss',{arg:weekNote(plan)});

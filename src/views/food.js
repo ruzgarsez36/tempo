@@ -48,7 +48,7 @@ actions['food-remove']=i=>commit(s=>{const l=s.nutrition.log[day];l.splice(Numbe
 /* ---------- Yiyecek seçici ---------- */
 let pick=null;      // {target:'log'|'shake', q, group}
 actions['food-pick']=()=>{if(app.view!=='food')day=today();openPicker('log');};
-function openPicker(target){pick={target,q:'',group:'Tümü'};openSheet({title:target==='shake'?'Shake’e ekle':'Yemek ekle',view:()=>`${searchBox('food-search','Yiyecek ara',pick.q)}${chips('food-group',pick.group,['Tümü',...FOOD_GROUPS])}<div id="food-list">${foodList()}</div>`,foot:()=>button('Listede yok, kendin ekle','food-own',{ico:'pencil',wide:true})});}
+function openPicker(target){pick={target,q:'',group:'Tümü'};openSheet({tall:true,title:target==='shake'?'Shake’e ekle':'Yemek ekle',view:()=>`${searchBox('food-search','Yiyecek ara',pick.q)}${chips('food-group',pick.group,['Tümü',...FOOD_GROUPS])}<div id="food-list">${foodList()}</div>`,foot:()=>button('Listede yok, kendin ekle','food-own',{ico:'pencil',wide:true})});}
 const foodRow=(f,arg)=>`<button type="button" class="line" ${act('food-choose',arg)}><span class="txt"><b>${esc(f.name)}</b><small>${esc(f.unit)}</small></span><span class="end">${num(f.kcal)} kcal</span></button>`;
 const recents=()=>pick.q||pick.group!=='Tümü'?[]:frequentFoods(n().log,today(),5);
 function foodList(){

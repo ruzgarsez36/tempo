@@ -10,7 +10,7 @@ Telefonda ana ekrandan açılan, internetsiz çalışan spor uygulaması (PWA). 
 
 - `src/main.js` açılış ve çerçeve, `src/app.js` kayıt, gezinme, alttan açılan pencereler ve bildirimler.
 - `src/views/` ekranlar. Yalnızca kayıttan HTML üretirler. Düğmeler `data-act` ile `actions` tablosundaki işleve bağlanır.
-- `src/training.js`, `comeback.js`, `progress.js`, `hunter.js`, `nutrition.js`, `recipes.js`, `recommendations.js` hesaplar. Ekrandan bağımsızdır, testler bunları dener.
+- `src/training.js`, `comeback.js`, `progress.js`, `hunter.js`, `nutrition.js`, `recipes.js`, `recommendations.js`, `catalog.js` hesaplar. Ekrandan bağımsızdır, testler bunları dener.
 - `src/store.js` kaydı doğrular ve eski kayıtları yeni sürüme taşır. Yeni alan eklerken isteğe bağlı yap, yoksa eski kayıtlar açılmaz.
 - `src/sw.template.js` ve `build.mjs` internetsiz çalışmayı sağlar. Güncellemede yalnızca değişen dosyalar iner.
 - İkon eklemek için adını `scripts/icons.mjs` içine yaz, `npm run icons` çalıştır.

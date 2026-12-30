@@ -11,7 +11,6 @@ import {videoStore,mediaManifest,missingVideos,mb} from '../exercise-media.js';
 import {notifications,enableNotifications,requestExactAlarms,sendTestNotification} from '../notifications.js';
 import {exercises} from '../exercises.js';
 import {trainingDays} from '../training.js';
-import {refreshOffer} from './training.js';
 
 const dayNames=days=>MONDAY_FIRST.filter(d=>days.includes(d)).map(d=>DAY_SHORT[d]).join(', ');
 export function settingsView(state){
@@ -32,7 +31,7 @@ export function settingsView(state){
 /* ---------- Profil ve tercihler ---------- */
 let after='';
 actions['profile-open']=next=>{after=next||'';const p=app.state.profile,val=k=>esc(String(p[k]??'').replace('.',','));
-  openSheet({title:'Profil',view:()=>`<form id="profile-form" data-form="profile">${field('Adın',`<input name="name" maxlength="60" value="${esc(p.name)}" autocomplete="given-name">`)}
+  openSheet({title:after?'Otomatik oluştur':'Profil',view:()=>`${after?'<p class="lead-text">Önce seni tanıyalım.</p>':''}<form id="profile-form" data-form="profile">${field('Adın',`<input name="name" maxlength="60" value="${esc(p.name)}" autocomplete="given-name">`)}
     <div class="trio-fields">${field('Yaş',`<input name="age" inputmode="numeric" required value="${val('age')}">`)}${field('Boy (cm)',`<input name="height" inputmode="decimal" required value="${val('height')}">`)}${field('Kilo (kg)',`<input name="weight" inputmode="decimal" required value="${val('weight')}">`)}</div></form>`,
     foot:()=>`<button type="submit" form="profile-form" class="btn go wide"><span>${after==='suggest'?'Devam et':'Kaydet'}</span></button>`});};
 forms.profile=f=>{
@@ -43,16 +42,16 @@ forms.profile=f=>{
   if(next==='suggest')actions['training-open']('suggest');
 };
 actions['training-open']=next=>{const p=app.state.profile,days=trainingDays(app.state)||{2:[1,4],3:[1,3,5],4:[1,2,4,6],5:[1,2,3,5,6]}[p.daysPerWeek];after=next||'';
-  openSheet({title:'Antrenman tercihleri',view:()=>`<form id="training-form" data-form="training">${field('Hedefin',`<select name="goal">${options(goals.map(g=>[g,g]),p.goal)}</select>`)}
+  openSheet({title:after?'Otomatik oluştur':'Antrenman tercihleri',view:()=>`<form id="training-form" data-form="training">${field('Hedefin',`<select name="goal">${options(goals.map(g=>[g,g]),p.goal)}</select>`)}
     <div class="field"><span>Hangi günler antrenman yaparsın? (2–5 gün)</span><div class="days">${MONDAY_FIRST.map(d=>`<label><input type="checkbox" name="days" value="${d}" ${days.includes(d)?'checked':''}><span>${DAY_SHORT[d]}</span></label>`).join('')}</div></div>
     <div class="pair">${field('Deneyimin',`<select name="experience">${options([['Başlangıç','Yeni başlıyorum'],['Orta','Orta'],['İleri','İleri']],p.experience)}</select>`)}${field('Yoğunluk',`<select name="intensity">${options([['Hafif','Hafif'],['Orta','Orta'],['Yoğun','Yoğun']],p.intensity)}</select>`)}</div>
-    <div class="pair">${field('Nerede?',`<select name="equipment">${options(Object.entries(equipmentOptions),p.equipment)}</select>`)}${field('Süre',`<select name="sessionMinutes">${options([[30,'30 dakika'],[45,'45 dakika'],[60,'60 dakika']],p.sessionMinutes)}</select>`)}</div></form><p class="hint">Bunlar plan önerisinde kullanılır, kurulu programların değişmez.</p>`,
-    foot:()=>`<button type="submit" form="training-form" class="btn go wide"><span>${after==='suggest'?'Planımı öner':'Kaydet'}</span></button>`});};
+    <div class="pair">${field('Nerede?',`<select name="equipment">${options(Object.entries(equipmentOptions),p.equipment)}</select>`)}${field('Süre',`<select name="sessionMinutes">${options([[30,'30 dakika'],[45,'45 dakika'],[60,'60 dakika']],p.sessionMinutes)}</select>`)}</div></form>${after?'':'<p class="hint">Otomatik oluştururken kullanılır, kurulu programların değişmez.</p>'}`,
+    foot:()=>`<button type="submit" form="training-form" class="btn go wide"><span>${after==='suggest'?'Programı oluştur':'Kaydet'}</span></button>`});};
 forms.training=f=>{
   const days=f.getAll('days').map(Number);if(days.length<2||days.length>5){toast('Haftada 2 ile 5 arasında gün seç.');return;}
   closeSheet();const next=after;after='';
   commit(s=>{Object.assign(s.profile,{goal:f.get('goal'),experience:f.get('experience'),intensity:f.get('intensity'),equipment:f.get('equipment'),sessionMinutes:Number(f.get('sessionMinutes')),trainingDays:days,daysPerWeek:days.length});},next?'':'Tercihlerin kaydedildi.');
-  if(next==='suggest')actions.suggest();else{refreshOffer();refreshSheet();}
+  if(next==='suggest')actions.suggest();
 };
 actions['water-open']=()=>openSheet({title:'Su hedefi',view:()=>`<form id="water-form" data-form="water">${field('Günde kaç ml?',`<input name="ml" inputmode="numeric" required value="${app.state.profile.waterGoal}">`,'1 bardak 250 ml. 2.500 ml, 10 bardak eder.')}</form>`,foot:()=>'<button type="submit" form="water-form" class="btn go wide"><span>Kaydet</span></button>'});
 forms.water=f=>{const ml=Number(String(f.get('ml')).replace(/[.\s]/g,''));if(!(ml>=500&&ml<=10000)){toast('500 ile 10.000 ml arasında yaz.');return;}closeSheet();commit(s=>{s.profile.waterGoal=Math.round(ml);},`Su hedefin ${num(ml/1000,2)} litre.`);};

@@ -78,7 +78,7 @@ export function toast(text,undo=null){
 const stack=[];let returnFocus=null;
 export const sheetOpen=()=>stack.length>0;
 export const topSheet=()=>stack.at(-1);
-/** {id, title, view:()=>html, foot:()=>html, tools:()=>html, bind:root=>void, leave:()=>void, full, onClose} */
+/** {id, title, tall (keeps its height while the content changes), view:()=>html, foot:()=>html, tools:()=>html, bind:root=>void, leave:()=>void, full, onClose} */
 export function openSheet(sheet){
   if(!stack.length)returnFocus=document.activeElement;
   else stack.at(-1).scroll=$('.sheet-body')?.scrollTop||0;
@@ -91,7 +91,7 @@ function drawSheet(focus=false){
     if(app.dirty){app.dirty=false;app.render();}return;
   }
   document.body.classList.add('locked');
-  root.innerHTML=`<div class="scrim" data-act="close-sheet"></div><section class="sheet ${s.full?'full':''}" role="dialog" aria-modal="true" aria-label="${esc(s.title)}" tabindex="-1">
+  root.innerHTML=`<div class="scrim" data-act="close-sheet"></div><section class="sheet ${s.full?'full':s.tall?'tall':''}" role="dialog" aria-modal="true" aria-label="${esc(s.title)}" tabindex="-1">
     <header class="sheet-head">${stack.length>1?`<button type="button" class="iconbtn" data-act="close-sheet" aria-label="Geri">${icon('chevron-left')}</button>`:''}<h2>${esc(s.title)}</h2>${s.tools?.()||''}<button type="button" class="iconbtn" data-act="${s.full||stack.length===1?'close-sheet':'close-all'}" aria-label="Kapat">${icon('x')}</button></header>
     <div class="sheet-body"></div><footer class="sheet-foot"></footer></section>`;
   fillSheet();$('.sheet-body').scrollTop=s.scroll||0;
