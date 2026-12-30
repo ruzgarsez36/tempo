@@ -1,6 +1,6 @@
-import {FOODS,foodById,ACTIVITY,bmi,bodyFat,bmr,targets,dayTotals,entryMacros,mealPlan,shoppingList} from './nutrition.js';
+import {FOODS,foodById,ACTIVITY,bmi,bodyFat,bmr,targets,dayTotals,entryFood,entryMacros,mealPlan,shoppingList} from './nutrition.js';
 import {dateKey} from './store.js';
-import {SHAKE,shakeEntries,shakeTotals,shakePortions} from './recipes.js';
+import {SHAKE_NAME,QUICK_ADD,shakeItems,unitOf,amountOf,withAmount,addItem,ownItem,shakeEntry,shakePortions,shakeSteps,shakeNotes} from './recipes.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=n=>`<i data-lucide="${n}"></i>`;
 const nf=(n,d=0)=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:d});
@@ -8,14 +8,41 @@ const qf=q=>nf(q,2);
 let planDay=0;
 const groups=()=>[...new Set(FOODS.map(f=>f.group))];
 function bar(pct,cls=''){return `<div class="seg-bar ${cls}"><span style="width:${Math.max(0,Math.min(100,pct))}%"></span></div>`;}
-function shakeCard(entries){
-  const t=shakeTotals(),done=shakePortions(entries);
-  return `<section class="card nut-card"><div class="section-top"><div><p class="eyebrow">TARİF</p><h2>${esc(SHAKE.name)}</h2></div><b class="nut-total">${nf(t.kcal)}<small> kcal · ${nf(t.p)} g protein</small></b></div>
-${SHAKE.items.map(i=>`<div class="food-item"><div><strong>${esc(i.text)}</strong><small>${esc(i.amount)}</small></div></div>`).join('')}
-<h3 class="shop-group">Yapılışı</h3><ol class="recipe-steps">${SHAKE.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-${done>=1?'<p class="recipe-done" role="status">Bugünkü shake tamam ✓</p>':`<label class="shop-item"><input type="checkbox" id="shake-banana"><span>Muz da ekledim</span><b>+105 kcal</b></label>
-<div class="recipe-actions">${done?'':`<button type="button" class="button primary" data-shake="1">${icon('plus')}Tamamını içtim</button>`}<button type="button" class="button secondary" data-shake="0.5">${done?'Kalan yarısını içtim':'Yarısını içtim'}</button></div>`}
-<p class="field-note">Günde 1 kez yeter. İlk günler yarısını iç, kalanını dolapta tut ve aynı gün bitir. Gainer ve fındık ezmesi değerleri tahminidir. Böbrek rahatsızlığın varsa veya düzenli ilaç kullanıyorsan önce doktoruna sor.</p></section>`;
+function shakeSummary(n,items){
+  const t=dayTotals(items),entries=n.log[dateKey()]||[],now=dayTotals(entries).kcal,goal=targets(n)?.kcal,left=1-shakePortions(entries);
+  return `<div class="nut-target"><span>Blendera koyduklarının toplamı</span><strong>${nf(t.kcal)}<small> kcal</small></strong><p>Protein ${nf(t.p,1)} g · Karb ${nf(t.c)} g · Yağ ${nf(t.f)} g</p>${left>0&&items.length?`<p>${left<1?'Kalan yarısını':'Hepsini'} içersen bugün: <b>${nf(now+t.kcal*left)}${goal?` / ${nf(goal)}`:''} kcal</b></p>`:''}</div>${shakeNotes(items).map(x=>`<div class="warning">${esc(x)}</div>`).join('')}`;
+}
+function shakeCard(n){
+  const items=shakeItems(n),done=shakePortions(n.log[dateKey()]||[]),off=items.length?'':'disabled';
+  return `<section class="card nut-card" id="shake-card"><div class="section-top"><div><p class="eyebrow">TARİF</p><h2>${esc(SHAKE_NAME)}</h2></div>${n.shake?'<button type="button" class="text-button" id="shake-default">İlk tarife dön</button>':''}</div>
+<div id="shake-summary" aria-live="polite">${shakeSummary(n,items)}</div>
+${items.map((it,i)=>{const f=entryFood(it),u=unitOf(it),nm=esc(f.name);return `<div class="shake-item"><div class="shake-name"><strong>${nm}</strong><b data-shake-kcal="${i}">${nf(entryMacros(it).kcal)} kcal</b><button type="button" class="shake-btn" data-shake-del="${i}" aria-label="${nm} çıkar">×</button></div><div class="shake-qty"><button type="button" class="shake-btn" data-shake-step="${i}:-1" aria-label="${nm} azalt">−</button><input data-shake-qty="${i}" inputmode="decimal" value="${String(amountOf(it)).replace('.',',')}" aria-label="${nm} miktarı"><button type="button" class="shake-btn" data-shake-step="${i}:1" aria-label="${nm} artır">+</button><small>${esc(u.label)}</small></div></div>`;}).join('')||'<p class="muted">Shake boş. Aşağıdan malzeme ekle.</p>'}
+<h3 class="shop-group">Malzeme ekle</h3><div class="shake-chips">${QUICK_ADD.map(id=>{const f=foodById(id);return `<button type="button" class="chip" data-shake-add="${id}">${esc(f.name.replace(/\s*\(.*\)/,''))} <small>+${nf(f.kcal)}</small></button>`;}).join('')}</div>
+<div class="shake-pick"><select id="shake-food" aria-label="Eklenecek malzeme">${groups().map(g=>`<optgroup label="${esc(g)}">${FOODS.filter(f=>f.group===g).map(f=>`<option value="${f.id}">${esc(f.name)} · ${esc(f.unit)} · ${f.kcal} kcal</option>`).join('')}</optgroup>`).join('')}</select><button type="button" class="button secondary" id="shake-add">Ekle</button></div>
+<details class="nut-more"><summary>Listede yok mu? Kendin ekle</summary><form id="shake-own" class="nut-form"><label>Adı<input name="name" maxlength="40" placeholder="Örn. kakao" required></label><label>Kaç gram / ml koyacaksın?<input name="grams" inputmode="decimal" placeholder="20" required></label><div class="form-grid"><label>100 gramında kalori<input name="kcal" inputmode="decimal" placeholder="350" required></label><label>100 gramında protein (g)<input name="protein" inputmode="decimal" placeholder="20"></label></div><button class="button secondary full">Shake'e ekle</button><p class="field-note">Bu değerler paketin arkasındaki tabloda yazar.</p></form></details>
+<h3 class="shop-group">Yapılışı</h3><ol class="recipe-steps">${shakeSteps(items).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+${done>=1?'<p class="recipe-done" role="status">Bugünkü shake tamam ✓</p>':`<div class="recipe-actions">${done?'':`<button type="button" class="button primary" data-shake="1" ${off}>Tamamını içtim</button>`}<button type="button" class="button secondary" data-shake="0.5" ${off}>${done?'Kalan yarısını içtim':'Yarısını içtim'}</button></div>`}
+<p class="field-note">Değiştirdiğin tarif kaydedilir; içtiğin shake o anki kalorisiyle günlüğe yazılır. Değerler yaklaşıktır. Böbrek rahatsızlığın varsa veya düzenli ilaç kullanıyorsan önce doktoruna sor.</p></section>`;
+}
+function bindShake(ctx){
+  const card=document.querySelector('#shake-card');if(!card)return;
+  const $=s=>card.querySelector(s),n=()=>ctx.state().nutrition,all=(s,fn)=>card.querySelectorAll(s).forEach(fn);
+  const save=items=>{n().shake=items;ctx.persist();};
+  const redraw=()=>{card.outerHTML=shakeCard(n());bindShake(ctx);};
+  const update=items=>{save(items);redraw();};
+  const add=item=>{const items=shakeItems(n());if(items.length>=30){ctx.toast('En fazla 30 malzeme ekleyebilirsin.');return;}update(addItem(items,item));ctx.toast(`${entryFood(item).name} eklendi · +${nf(entryMacros(item).kcal)} kcal`);};
+  all('[data-shake-step]',b=>b.onclick=()=>{const [i,d]=b.dataset.shakeStep.split(':').map(Number),items=shakeItems(n()),it=items[i],next=withAmount(it,amountOf(it)+d*unitOf(it).step);
+    if(!next){if(d<0)ctx.toast('Çıkarmak için × düğmesine bas.');return;}items[i]=next;update(items);});
+  all('[data-shake-qty]',x=>{x.oninput=()=>{const i=Number(x.dataset.shakeQty),items=shakeItems(n()),next=withAmount(items[i],x.value.replace(',','.'));x.toggleAttribute('aria-invalid',!next);if(!next)return;
+      items[i]=next;save(items);$(`[data-shake-kcal="${i}"]`).textContent=`${nf(entryMacros(next).kcal)} kcal`;$('#shake-summary').innerHTML=shakeSummary(n(),items);};
+    x.onchange=()=>{if(x.hasAttribute('aria-invalid')){ctx.toast('Miktarı kontrol et.');x.value=String(amountOf(shakeItems(n())[Number(x.dataset.shakeQty)])).replace('.',',');x.removeAttribute('aria-invalid');}};});
+  all('[data-shake-del]',b=>b.onclick=()=>update(shakeItems(n()).filter((_,i)=>i!==Number(b.dataset.shakeDel))));
+  all('[data-shake-add]',b=>b.onclick=()=>add({f:b.dataset.shakeAdd,q:1}));
+  $('#shake-add').onclick=()=>add({f:$('#shake-food').value,q:1});
+  $('#shake-own').onsubmit=e=>{e.preventDefault();const item=ownItem(Object.fromEntries(new FormData(e.target)));if(!item){ctx.toast('Değerleri kontrol et: 100 gramda en fazla 900 kcal, protein kaloriyle uyumlu olmalı.');return;}add(item);};
+  $('#shake-default')&&($('#shake-default').onclick=()=>update(null));
+  all('[data-shake]',b=>b.onclick=()=>{const items=shakeItems(n()),portion=Number(b.dataset.shake),l=(n().log[dateKey()]||=[]);
+    if(!items.length||shakePortions(l)+portion>1)return;const e=shakeEntry(items,portion);l.push(e);ctx.commit(`Shake günlüğe eklendi · ${nf(e.k*portion)} kcal`);});
 }
 export function nutritionView(state){
   const n=state.nutrition,today=dateKey(),entries=n.log[today]||[],tot=dayTotals(entries),t=targets(n),bf=bodyFat(n),b=bmi(n.weight,n.height);
@@ -40,9 +67,9 @@ ${goal?bar(tot.kcal/goal*100,tot.kcal>goal*1.05?'hp':'xp')+`<p class="field-note
 <form id="food-form" class="food-form"><label>Yiyecek<select name="food" id="food-select">${groups().map(g=>`<optgroup label="${esc(g)}">${FOODS.filter(f=>f.group===g).map(f=>`<option value="${f.id}">${esc(f.name)} · ${esc(f.unit)} · ${f.kcal} kcal</option>`).join('')}</optgroup>`).join('')}</select></label>
 <div class="food-row"><label>Miktar<input name="qty" id="food-qty" type="number" min="0.25" max="50" step="0.25" value="1" inputmode="decimal"></label><div class="food-preview" id="food-preview" aria-live="polite"></div></div>
 <button class="button primary full">${icon('plus')}Günlüğe ekle</button></form>
-<div class="food-list">${entries.length?entries.map((e,i)=>{const f=foodById(e.f),m=entryMacros(e);return `<div class="food-item"><div><strong>${esc(f.name)}</strong><small>${qf(e.q)} × ${esc(f.unit)}</small></div><b>${nf(m.kcal)} kcal</b><button class="icon-button subtle" data-food-del="${i}" aria-label="${esc(f.name)} sil">${icon('x')}</button></div>`;}).join(''):'<p class="muted">Henüz bir şey eklemedin. Yukarıdan seçip miktarını yaz; kalori otomatik toplanır.</p>'}</div></section>
+<div class="food-list">${entries.length?entries.map((e,i)=>{const f=entryFood(e),m=entryMacros(e);return `<div class="food-item"><div><strong>${esc(f.name)}</strong><small>${qf(e.q)} × ${esc(f.unit)}</small></div><b>${nf(m.kcal)} kcal</b><button class="icon-button subtle" data-food-del="${i}" aria-label="${esc(f.name)} sil">${icon('x')}</button></div>`;}).join(''):'<p class="muted">Henüz bir şey eklemedin. Yukarıdan seçip miktarını yaz; kalori otomatik toplanır.</p>'}</div></section>
 
-${shakeCard(entries)}
+${shakeCard(n)}
 
 ${t?`<section class="card nut-card"><div class="section-top"><div><p class="eyebrow">YEMEK LİSTESİ</p><h2>Haftalık menü</h2></div><span class="muted">${nf(t.kcal)} kcal/gün</span></div>
 <div class="plan-tabs">${dayNames.map((d,i)=>`<button type="button" data-plan-day="${i}" class="${planDay===i?'selected':''}">${d}</button>`).join('')}</div>
@@ -66,8 +93,7 @@ export function bindNutrition(ctx){
   if(ff)ff.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(ff)),q=Number(d.qty);if(!foodById(d.food)||!(q>0&&q<=50)){ctx.toast('Miktarı kontrol et.');return;}
     (state().nutrition.log[dateKey()]||=[]).push({f:d.food,q});ctx.commit(`${foodById(d.food).name} eklendi · ${nf(foodById(d.food).kcal*q)} kcal`);};
   document.querySelectorAll('[data-food-del]').forEach(b=>b.onclick=()=>{const l=state().nutrition.log[dateKey()];l.splice(Number(b.dataset.foodDel),1);if(!l.length)delete state().nutrition.log[dateKey()];ctx.commit('Silindi.');});
-  document.querySelectorAll('[data-shake]').forEach(b=>b.onclick=()=>{const l=(state().nutrition.log[dateKey()]||=[]),portion=Number(b.dataset.shake);
-    if(shakePortions(l)+portion>1)return;const add=shakeEntries(portion,!!$('#shake-banana')?.checked);l.push(...add);const kcal=dayTotals(add).kcal;ctx.commit(`Shake günlüğe eklendi · ${nf(kcal)} kcal`);});
+  bindShake(ctx);
   document.querySelectorAll('[data-plan-day]').forEach(b=>b.onclick=()=>{planDay=Number(b.dataset.planDay);ctx.render();});
   document.querySelectorAll('[data-plan-add]').forEach(b=>b.onclick=()=>{const [d,m]=b.dataset.planAdd.split(':').map(Number),t=targets(state().nutrition),meal=mealPlan(t.kcal,7)[d].meals[m];
     const l=(state().nutrition.log[dateKey()]||=[]);for(const it of meal.items)l.push({f:it.f,q:it.q});ctx.commit(`${meal.name} günlüğe eklendi · ${meal.kcal} kcal`);});

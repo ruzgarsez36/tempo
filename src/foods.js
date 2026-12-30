@@ -18,7 +18,7 @@ const rows=[
 ['corba','Mercimek çorbası','1 kase',140,8,22,2.5,'Hazır ve diğer'],['whey','Protein tozu','1 ölçek',120,24,3,1.5,'Hazır ve diğer'],['bal','Bal','1 tatlı kaşığı',21,0,5.7,0,'Hazır ve diğer'],['cikolata','Bitter çikolata','20 g',110,1.5,9,8,'Hazır ve diğer'],
 ['findikezmesi','Fındık ezmesi (şekersiz)','1 yemek kaşığı (20 g)',130,3,3.5,12,'Yağ ve kuruyemiş'],['commandwhey','Command Quadro Whey','1 ölçek (30 g)',118,22,3,2,'Hazır ve diğer'],
 ['gainer','Hardline Progainer','1 ölçek (40 g)',157,7.5,31,0.3,'Hazır ve diğer'],['cicibebe','Cici Bebe bisküvi','30 g',133,1.4,22,4.2,'Hazır ve diğer'],
-['kahve','Sade kahve / çay','1 fincan',2,0,0,0,'Hazır ve diğer'],
+['su','Su','1 su bardağı',0,0,0,0,'Hazır ve diğer'],['kahve','Sade kahve / çay','1 fincan',2,0,0,0,'Hazır ve diğer'],
 ];
 export const FOODS=rows.map(([id,name,unit,kcal,p,c,f,group])=>({id,name,unit,kcal,p,c,f,group}));
 export const foodById=id=>FOODS.find(f=>f.id===id);

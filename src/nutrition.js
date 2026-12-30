@@ -1,6 +1,6 @@
 import {FOODS,foodById} from './foods.js';
 export const ACTIVITY=[['1.2','Hareketsiz (masa başı, antrenman yok)'],['1.375','Hafif aktif (haftada 1–3 antrenman)'],['1.55','Orta aktif (haftada 3–5 antrenman)'],['1.725','Çok aktif (haftada 6–7 antrenman)']];
-export const emptyNutrition=()=>({sex:'m',height:'',weight:'',age:'',waist:'',neck:'',hip:'',activity:'1.55',goalWeight:'',rate:'0.5',log:{},checked:{}});
+export const emptyNutrition=()=>({sex:'m',height:'',weight:'',age:'',waist:'',neck:'',hip:'',activity:'1.55',goalWeight:'',rate:'0.5',log:{},checked:{},shake:null});
 const num=v=>{const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:NaN;};
 export function bmi(kg,cm){const w=num(kg),h=num(cm)/100;return w>0&&h>0?w/(h*h):NaN;}
 /** Estimated body-fat %: US Navy tape method when waist/neck exist, otherwise the BMI/age (Deurenberg) formula. ±4–6 points. */
@@ -40,7 +40,9 @@ export function targets(n){
   const protein=Math.round(w*(dir==='lose'?2:1.8)),fat=Math.round(kcal*0.27/9),carb=Math.max(0,Math.round((kcal-protein*4-fat*9)/4));
   return {kcal,tdee:Math.round(t),dir,weeks,protein,fat,carb,notes};
 }
-export const entryMacros=e=>{const f=foodById(e.f);if(!f)return {kcal:0,p:0,c:0,f:0};const q=Number(e.q)||0;return {kcal:f.kcal*q,p:f.p*q,c:f.c*q,f:f.f*q};};
+/** Entries are either a listed food {f,q} or a self-contained one {n,u,k,p,c,t,q} (own ingredient / finished shake). */
+export const entryFood=e=>e?.n!==undefined?{name:e.n,unit:e.u,kcal:e.k,p:e.p,c:e.c||0,f:e.t||0}:foodById(e?.f);
+export const entryMacros=e=>{const f=entryFood(e);if(!f)return {kcal:0,p:0,c:0,f:0};const q=Number(e.q)||0;return {kcal:f.kcal*q,p:f.p*q,c:f.c*q,f:f.f*q};};
 export function dayTotals(entries=[]){return entries.reduce((t,e)=>{const m=entryMacros(e);return {kcal:t.kcal+m.kcal,p:t.p+m.p,c:t.c+m.c,f:t.f+m.f};},{kcal:0,p:0,c:0,f:0});}
 /* Meal templates: [foodId, portions]. Scaled to the calorie target by `mealPlan`. */
 const MEALS={
@@ -71,6 +73,15 @@ export function shoppingList(plan){
   for(const g of Object.values(byGroup))g.sort((a,b)=>a.name.localeCompare(b.name,'tr'));
   return byGroup;
 }
+function cleanEntry(e){
+  const q=Number(e?.q);if(!(q>0&&q<=50))return null;
+  const tag=e.m&&/^[a-z]{1,10}$/.test(e.m)?{m:e.m}:{};
+  if(e.n===undefined)return foodById(e.f)?{f:e.f,q,...tag}:null;
+  if(typeof e.n!=='string'||!e.n.trim()||e.n.length>60||typeof e.u!=='string'||!e.u||e.u.length>40)return null;
+  const out={n:e.n,u:e.u};
+  for(const [k,max] of [['k',50000],['p',5000],['c',10000],['t',5000]]){const x=Number(e[k]??0);if(!Number.isFinite(x)||x<0||x>max)return null;out[k]=x;}
+  return {...out,q,...tag};
+}
 export function validateNutrition(v){
   if(v===undefined)return emptyNutrition();
   const fail=()=>{throw new Error('Beslenme kaydı geçersiz.');};
@@ -84,8 +95,9 @@ export function validateNutrition(v){
   const log=v.log??{};if(typeof log!=='object'||Array.isArray(log)||Object.keys(log).length>4000)fail();
   for(const [day,list] of Object.entries(log)){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Array.isArray(list)||list.length>200)fail();
-    out.log[day]=list.map(e=>{if(!e||!foodById(e.f)||!(Number(e.q)>0&&Number(e.q)<=50))fail();return {f:e.f,q:Number(e.q),...(e.m&&/^[a-z]{1,10}$/.test(e.m)?{m:e.m}:{})};});
+    out.log[day]=list.map(e=>cleanEntry(e)||fail());
   }
+  if(v.shake!==undefined&&v.shake!==null){if(!Array.isArray(v.shake)||v.shake.length>30)fail();out.shake=v.shake.map(e=>cleanEntry(e)||fail());}
   const ch=v.checked??{};if(typeof ch!=='object'||Array.isArray(ch)||Object.keys(ch).length>200)fail();
   for(const [k,x] of Object.entries(ch)){if(!foodById(k)||x!==true)fail();out.checked[k]=true;}
   return out;

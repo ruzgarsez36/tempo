@@ -13,3 +13,5 @@
 @media(max-width:520px){.nut-stats{grid-template-columns:repeat(2,1fr)}}
 
 .recipe-steps{margin:8px 0 12px;padding-left:22px;color:#c4d6e6;font-size:14px;line-height:1.7}.recipe-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}.recipe-done{color:var(--hud);font-weight:700}
+.shake-item{padding:11px 0;border-top:1px solid #1d3a4d}.shake-name,.shake-qty{display:flex;align-items:center;gap:8px}.shake-name strong{flex:1;min-width:0}.shake-name b{color:var(--hud);white-space:nowrap}.shake-qty{margin-top:6px}.shake-qty input{width:76px;min-height:44px;text-align:center;font-size:16px}.shake-qty input[aria-invalid]{border-color:#ff6b7d}.shake-qty small{color:#9fb8cc}
+.shake-btn{width:44px;height:44px;flex:0 0 auto;border:1px solid #1f4256;background:#0a1626;color:#d8e7fa;border-radius:4px;font-size:20px;line-height:1}.shake-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.shake-chips small{color:var(--hud)}.shake-pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}.shake-pick select{min-width:0;width:100%}#shake-summary{display:grid;gap:10px;margin:12px 0}
